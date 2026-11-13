@@ -1,0 +1,19 @@
+# 로컬/배포 설정값, 개인정보 및 작업 임시파일
+.DS_Store
+.env
+.env.*
+!.env.example
+js/api-config.js
+node_modules/
+*.log
+*.csv
+*.xlsx
+*.sqlite
+*.db
+*.bak
+*.zip
+private/
+data/
+backups/
+.tmp/
+.cache/

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="구독료, 결제일, 할인 혜택을 한곳에서 관리하는 구독노트 시연 서비스">
+  <title>알림 설정 | 구독노트</title>
+  <link rel="stylesheet" href="css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+  <link rel="stylesheet" href="css/tooplate.css">
+  <link rel="stylesheet" href="css/subscription.css">
+</head>
+<body data-page="settings">
+  <div class="app-shell">
+    <aside class="side-nav" id="side-nav">
+      <a href="index.html" class="brand"><div class="brand-mark"><i class="fas fa-layer-group"></i></div><div><strong>구독노트</strong><small>SUBSCRIPTION MANAGER</small></div></a>
+      <div class="sidebar-label">WORKSPACE</div>
+      <nav class="nav-links" aria-label="주 메뉴"><a href="index.html" class="nav-link-v2 "><i class="fas fa-home"></i><span>대시보드</span></a>
+<a href="products.html" class="nav-link-v2 "><i class="fas fa-list-alt"></i><span>내 구독</span></a>
+<a href="add-product.html" class="nav-link-v2 "><i class="fas fa-plus-circle"></i><span>구독 등록</span></a>
+<a href="discounts.html" class="nav-link-v2 "><i class="fas fa-tags"></i><span>할인 안내</span></a>
+<a href="feedback.html" class="nav-link-v2 "><i class="fas fa-comment-dots"></i><span>의견 남기기</span></a>
+<a href="accounts.html" class="nav-link-v2 current"><i class="fas fa-bell"></i><span>알림 설정</span></a></nav>
+      <div class="sidebar-bottom"><div class="sidebar-tip"><i class="far fa-lightbulb"></i><span>구독 결제일을 잊지 않도록<br>한곳에서 관리하세요.</span></div><span class="sidebar-demo">수업용 데모 버전</span></div>
+    </aside>
+    <div class="page-main">
+      <header class="topbar"><button class="mobile-menu" id="mobile-menu" aria-label="메뉴 열기"><i class="fas fa-bars"></i></button><span class="breadcrumb">MY WORKSPACE <i class="fas fa-chevron-right"></i> 알림 설정</span><div class="top-actions"><span class="demo-tag"><span class="status-dot"></span> 데모 데이터</span><a href="accounts.html" class="profile-circle" title="알림 설정"><i class="far fa-user"></i></a></div></header>
+      <main class="main-content">
+<div class="page-heading"><div><div class="eyebrow">PREFERENCES</div><h1>알림 및 데이터 설정</h1><p>결제 알림 수신 주소와 시연 데이터를 관리합니다.</p></div></div>
+<div class="form-layout">
+  <section class="panel">
+    <div class="panel-header"><div><div class="eyebrow">PAYMENT REMINDER</div><h2>결제일 2일 전 이메일 알림</h2></div><span class="pill mild">이메일 인증 필요</span></div>
+    <p class="field-help">구독 등록 시 알림을 ‘사용’으로 선택한 서비스만 발송합니다. 이메일 주소를 인증해야 신청이 완료됩니다.</p>
+    <p id="reminder-current-status" class="reminder-status" role="status">현재 설정을 확인하는 중...</p>
+    <form id="settings-form">
+      <div class="field"><label for="email">알림 받을 이메일 주소</label><input id="email" type="email" name="email" placeholder="example@email.com" autocomplete="email" maxlength="254" required><small>본인 이메일 주소를 입력하세요. 인증 메일에 6자리 코드가 발송됩니다.</small></div>
+      <div class="feedback-consent"><label><input type="checkbox" id="reminder-consent" required> 결제일 2일 전 이메일 알림 수신과 이메일 주소의 Google Sheets 저장에 동의합니다.</label><p>원할 때 알림 설정에서 해제할 수 있습니다. 알림은 매일 서울 시간 오전 9~10시 사이의 자동 검사에서 발송되며, Google 계정 전송 한도나 서버 장애가 있으면 지연·실패할 수 있습니다. 이메일은 수업용 GET/JSONP 방식으로 전송되므로 민감한 이메일 주소는 사용하지 마세요.</p></div>
+      <div class="form-actions"><button class="action primary" id="request-code-btn" type="submit"><i class="fas fa-paper-plane"></i> 이메일 인증번호 받기</button></div>
+    </form>
+    <div id="reminder-code-section" hidden>
+      <div class="field"><label for="reminder-code">이메일 인증번호 (6자리)</label><input type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" id="reminder-code" placeholder="123456"><small>인증번호는 발송 후 10분 동안 유효합니다.</small></div>
+      <div class="form-actions"><button class="action primary" type="button" id="verify-code-btn">인증 완료 및 알림 켜기</button></div>
+    </div>
+    <p class="field-help" id="settings-message" role="status" aria-live="polite"></p>
+    <div class="hint-rule"></div>
+    <button type="button" class="action danger-lite" id="disable-reminders-btn" disabled>알림 해제 및 저장된 이메일 삭제</button>
+  </section>
+  <aside class="panel helper-panel"><div class="stat-icon orange"><i class="fas fa-shield-alt"></i></div><h2>발송 조건</h2><p>1. 본인 이메일 인증 완료<br>2. 구독 등록 화면에서 ‘알림 사용’ 선택<br>3. 결제 예정일이 정확히 2일 남았을 때<br>4. 운영자가 Apps Script 일일 트리거를 설치했을 때</p><div class="hint-rule"></div><h3>기존 데이터 관리</h3><button id="reset-demo" class="action danger-lite" type="button">과거 로컬 데이터 지우기</button><p class="tiny">이 버튼은 이전 버전의 로컬 데이터만 삭제합니다. Google Sheets의 구독 정보는 삭제하지 않습니다.</p><div class="hint-rule"></div><p class="tiny">Google Sheets에 보관한 이메일과 방문 기록은 별도의 개인정보로 관리해야 합니다. 실사용 전 인증 및 보안 강화가 필요합니다.</p></aside>
+</div>
+</main>
+      <footer class="site-footer"><span>구독노트 · 수업 프로젝트 Frontend MVP</span><span>Template based on <a href="https://www.tooplate.com/view/2108-dashboard" target="_blank" rel="noopener noreferrer">Tooplate 2108 Dashboard</a></span></footer>
+    </div>
+  </div>
+  <div id="toast" class="toast-v2" role="status" aria-live="polite"></div>
+  <div id="privacy-consent" class="privacy-consent hidden"><div><strong>방문 통계 수집 안내</strong><p>수업 발표를 위해 가명 브라우저 식별값(구독 관리 키의 해시), 접속 주소, IP, 유입 경로, 방문 시각, 기기 정보를 Google Sheets에 기록할 수 있습니다. 동의하지 않아도 사이트를 이용할 수 있습니다.</p></div><div class="consent-actions"><button id="consent-reject" class="action muted">거부</button><button id="consent-accept" class="action primary">동의</button></div></div>
+  <script src="js/jquery-3.3.1.min.js"></script>
+  <script src="js/bootstrap.min.js"></script>
+  <script src="js/Chart.min.js"></script>
+  <script src="js/api-config.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/visitor-tracker.js"></script>
+</body>
+</html>
