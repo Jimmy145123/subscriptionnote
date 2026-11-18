@@ -10,3 +10,13 @@
 .discount-report{padding:28px}.discount-report-intro{margin-bottom:23px}.discount-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 20px}.discount-form-footer{display:flex;align-items:center;justify-content:space-between;gap:15px}.discount-form-footer p{font-size:11px;color:#8997a8;line-height:1.7;max-width:560px;margin:0}.discount-report-message{font-size:13px;margin-top:15px;min-height:1.4em;color:#226d51}.discount-report-message.error{color:#ad4c42}.discount-report .field input,.discount-report .field textarea{font-size:13px}
 @media(max-width:1020px){.discount-hero{padding:29px}.discount-card-grid{grid-template-columns:1fr}.discount-finder-top{flex-direction:column}.discount-actions{align-self:flex-start}}
 @media(max-width:650px){.discount-heading h1{font-size:24px}.discount-hero{padding:25px;flex-direction:column;align-items:stretch}.discount-hero h2{font-size:23px}.discount-hero-stat{width:auto}.discount-finder,.discount-report{padding:19px}.discount-toolbar{align-items:stretch;flex-direction:column}.discount-search{min-width:0;width:100%}.discount-form-grid{grid-template-columns:1fr}.discount-form-footer{flex-direction:column;align-items:stretch}}
+
+/* Demo-day core: what the user currently spends and how many services match offers. */
+.discount-personalized{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:22px}
+.discount-kpi{background:#fff;border:1px solid #e5eaf3;border-radius:15px;padding:18px 21px;min-width:0;box-shadow:var(--shadow)}
+.discount-kpi span{display:block;font-size:12px;color:#7187a3;font-weight:700}
+.discount-kpi strong{display:block;font-size:26px;line-height:1.35;color:#213b5c;margin:7px 0}
+.discount-kpi small{display:block;font-size:11px;line-height:1.6;color:#8b99aa}
+.discount-kpi-summary,.discount-kpi-unmatched{grid-column:1/-1;font-size:12px;color:#617c9c;line-height:1.7;margin:0;padding:0 5px}
+.discount-kpi-unmatched{color:#8b6b44}
+@media(max-width:780px){.discount-personalized{grid-template-columns:1fr}.discount-kpi-summary,.discount-kpi-unmatched{grid-column:1}}

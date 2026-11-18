@@ -4,6 +4,7 @@
   'use strict';
 
   const API_URL = window.SUBSCRIPTION_API_URL || '';
+  const Matcher = window.SubscriptionNoteMatching;
   const OWNER_STORAGE_KEY = 'subscription-notebook-owner-v1';
   const OLD_LOCAL_KEY = 'subscription-notebook-v1';
   const DEFAULT_DEMO_OFFERS = [
@@ -65,25 +66,8 @@
     });
   }
 
-  function canonical(name) {
-    const s = String(name || '').toLowerCase().replace(/[\s.\-_()·]/g,'');
-    if (s.includes('chatgpt') || s.includes('챗지피티') || s.includes('오픈ai') || s.includes('openai')) return 'chatgpt';
-    if (s.includes('유튜브') || s.includes('youtube')) return 'youtube';
-    if (s.includes('멜론') || s.includes('melon')) return 'melon';
-    if (s.includes('넷플릭스') || s.includes('netflix')) return 'netflix';
-    if (s.includes('스포티파이') || s.includes('spotify')) return 'spotify';
-    if (s.includes('디즈니') || s.includes('disney')) return 'disney';
-    if (s.includes('티빙') || s.includes('tving')) return 'tving';
-    if (s.includes('쿠팡플레이') || s.includes('coupangplay')) return 'coupangplay';
-    return s;
-  }
   function isMine(offer) {
-    const c = canonical(offer.serviceName);
-    if (!c) return false;
-    return state.subscriptions.some(function (sub) {
-      const target = canonical(sub.name);
-      return target && (target === c || (target.length >= 3 && c.includes(target)) || (c.length >= 3 && target.includes(c)));
-    });
+    return state.subscriptions.some(sub => Matcher.matches(sub, offer));
   }
   function setNotice(text, warning) {
     const box = el('discount-notice');
@@ -117,7 +101,20 @@
   }
   function render() {
     const all = state.offers;
-    const mine = all.filter(isMine);
+    const mine = Matcher.matchingOffers(state.subscriptions, all);
+    const covered = Matcher.coveredSubscriptions(state.subscriptions, all);
+    const currency = new Intl.NumberFormat('ko-KR');
+    el('discount-subs-count').textContent = String(state.subscriptions.length);
+    el('discount-covered-count').textContent = String(covered.length);
+    el('discount-monthly-spend').textContent = state.simulated || !state.subscriptions.length
+      ? '—' : '₩' + currency.format(Math.round(Matcher.monthlySpend(state.subscriptions)));
+    el('discount-covered-summary').textContent = state.subscriptions.length
+      ? ('등록된 구독 ' + state.subscriptions.length + '개 중 ' + covered.length + '개에 관련 혜택이 있습니다. 일치 기준은 서비스명이며, 실제 할인 적용 가능성은 조건 확인이 필요합니다.')
+      : '구독을 등록하면 관련 혜택이 자동으로 필터링됩니다.';
+    el('discount-unmatched').textContent = state.subscriptions.length && !state.simulated
+      ? state.subscriptions.filter(s => !covered.includes(s)).map(s => s.name).join(', ').slice(0,200)
+      : '';
+    el('discount-unmatched-wrap').hidden = !el('discount-unmatched').textContent;
     el('discount-offer-count').textContent = String(all.length);
     el('discount-all-count').textContent = String(all.length);
     el('discount-mine-count').textContent = String(mine.length);
@@ -174,6 +171,9 @@
     }
     if (results[1].status === 'fulfilled' && Array.isArray(results[1].value.data) && !state.simulated) {
       state.subscriptions = results[1].value.data;
+      if (state.subscriptions.length) state.view = 'mine';
+    } else if (!API_URL && state.subscriptions.length) {
+      state.view = 'mine';
     }
     render();
   }

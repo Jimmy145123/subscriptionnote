@@ -12,6 +12,9 @@
   const KRW = new Intl.NumberFormat('ko-KR');
   let ownerKey = '';
   let connected = false;
+  // No API URL = local-only demo. When an API URL is configured, never silently
+  // fall back to local writes if the remote server fails.
+  const LOCAL_DEMO = !API_URL;
   let state = loadLocalPreview();
   let chart = null;
 
@@ -72,6 +75,11 @@
     } catch (e) { return []; }
   }
 
+  function saveLocalDemo() {
+    // Local-only demo: no account, no cross-device sync, no email delivery.
+    localStorage.setItem(LOCAL_KEY, JSON.stringify(state));
+  }
+
   function ownerToken() {
     const saved = localStorage.getItem(OWNER_KEY);
     if (/^[a-f0-9]{32}$/.test(saved || '')) return saved;
@@ -122,7 +130,9 @@
     document.querySelectorAll('.db-notice').forEach(el => {
       el.textContent = online
         ? 'Google Sheets 연동됨: 이 브라우저 키로 저장한 구독만 표시합니다. 이메일 알림은 이메일 인증 후 일일 트리거로 발송합니다. 로그인 인증은 아직 구현되지 않았습니다.'
-        : 'Google Sheets 연결 전입니다. 화면에 남은 로컬 항목은 미리보기이며, 실제 서버 저장은 불가능합니다. Apps Script 코드 배포를 확인하세요.';
+        : (LOCAL_DEMO
+          ? '로컬 시연 모드: 이 브라우저에만 구독이 저장됩니다. Google Sheets 저장, 이메일 알림 및 다른 기기와의 동기화는 제공하지 않습니다.'
+          : 'Google Sheets 연결 실패: 서버가 복구되기 전에는 변경할 수 없습니다. 기존 로컬 정보는 미리보기만 표시됩니다.');
     });
   }
 
@@ -197,7 +207,7 @@
     }
     form.addEventListener('submit', async ev => {
       ev.preventDefault();
-      if (!connected) { formMessage('아직 Google Sheets에 연결되지 않았습니다. Apps Script 배포를 먼저 확인하세요.'); return; }
+      if (!connected && !LOCAL_DEMO) { formMessage('Google Sheets 연결에 실패했습니다. 서버 연결을 확인해 주세요.'); return; }
       const name = form.querySelector('#service-name').value.trim();
       const category = form.querySelector('#category').value;
       const amount = Number(form.querySelector('#amount').value);
@@ -211,10 +221,22 @@
       const data = {id: isEdit ? id : createId(), name, category, amount, cycle, nextDate, reminder, memo, source: 'user'};
       const button = form.querySelector('[type="submit"]');
       button.disabled = true;
-      formMessage('Google Sheets에 저장하고 있습니다...');
+      formMessage(LOCAL_DEMO ? '브라우저에 저장하고 있습니다...' : 'Google Sheets에 저장하고 있습니다...');
       try {
-        if (isEdit) await api('update', {id: id, data: JSON.stringify(data)});
-        else await api('insert', {data: JSON.stringify(data)});
+        if (LOCAL_DEMO) {
+          if (isEdit) {
+            const index = state.findIndex(s => s.id === id);
+            if (index < 0) throw new Error('수정할 구독을 찾을 수 없습니다.');
+            state[index] = data;
+          } else {
+            state.push(data);
+          }
+          saveLocalDemo();
+        } else if (isEdit) {
+          await api('update', {id: id, data: JSON.stringify(data)});
+        } else {
+          await api('insert', {data: JSON.stringify(data)});
+        }
         window.location.href = 'products.html';
       } catch (e) {
         formMessage('저장에 실패했습니다: ' + e.message + ' (재시도 전 Google Sheets를 확인하세요)');
@@ -255,16 +277,17 @@
     document.getElementById('subscription-rows').addEventListener('click', async e => {
       const btn = e.target.closest('[data-delete]');
       if (!btn) return;
-      if (!connected) { notify('Google Sheets 연결 후 삭제할 수 있습니다.'); return; }
+      if (!connected && !LOCAL_DEMO) { notify('Google Sheets 연결 후 삭제할 수 있습니다.'); return; }
       const id = btn.getAttribute('data-delete');
       const found = state.find(s => s.id === id);
       if (!found || !confirm('"' + found.name + '" 구독을 삭제할까요?')) return;
       btn.disabled = true;
       try {
-        await api('delete', {id: id});
+        if (!LOCAL_DEMO) await api('delete', {id: id});
         state = state.filter(s => s.id !== id);
+        if (LOCAL_DEMO) saveLocalDemo();
         renderList();
-        notify('Google Sheets에서 삭제했습니다.');
+        notify(LOCAL_DEMO ? '이 브라우저의 로컬 구독을 삭제했습니다.' : 'Google Sheets에서 삭제했습니다.');
       } catch (error) {
         btn.disabled = false;
         notify('삭제 실패: ' + error.message);
@@ -284,6 +307,20 @@
     const disableButton = document.getElementById('disable-reminders-btn');
     const statusEl = document.getElementById('reminder-current-status');
     const sendButton = document.getElementById('request-code-btn');
+    if (LOCAL_DEMO) {
+      statusEl.textContent = '로컬 시연 모드에서는 이메일 알림을 발송하지 않습니다. Google Apps Script 연결이 필요합니다.';
+      sendButton.disabled = true;
+      disableButton.disabled = true;
+      message.textContent = '알림 기능은 서버 연결과 Gmail 별칭 인증, 일일 트리거 설치 후 사용할 수 있습니다.';
+      const reset = document.getElementById('reset-demo');
+      if (reset) reset.addEventListener('click', () => {
+        if (!confirm('이 브라우저에 저장된 시연 구독 전체를 지울까요?')) return;
+        localStorage.removeItem(LOCAL_KEY);
+        notify('로컬 시연 구독을 삭제했습니다.');
+        window.location.reload();
+      });
+      return;
+    }
 
     // The same ownerKey is used for subscriptions, consent logging and reminders.
     try { ownerKey = ownerToken(); } catch (e) { message.textContent = e.message; }
@@ -356,6 +393,13 @@
   }
 
   async function connect() {
+    if (LOCAL_DEMO) {
+      connected = false;
+      status('로컬 시연 모드', false);
+      renderPage();
+      if (document.body.getAttribute('data-page') === 'edit') setupForm(true);
+      return;
+    }
     status('DB 연결 중', false);
     try {
       ownerKey = ownerToken();

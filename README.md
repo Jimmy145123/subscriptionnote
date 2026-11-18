@@ -1,38 +1,145 @@
-# 구독노트 (Subscription Note)
+# 구독노트 (SubscriptionNote) — 기말 데모데이
 
-여러 구독 서비스의 결제 금액과 결제일을 관리하고 결제 예정일 2일 전에 이메일로 알림을 받는 웹 서비스입니다. 장기적으로는 구독 서비스별 할인 정보와 결제수단 혜택 제공을 목표로 합니다.
+> **핵심 과제:** 구독 현황과 다음 결제일을 관리하고, 등록한 구독과 관련된 할인 혜택을 찾아 비용 절감 선택지를 확인하는 웹 애플리케이션입니다.
+>
+> **조교님께:** 이 저장소의 `main` 브랜치를 복제하면 **API 설정 없이도 정적 웹사이트를 빌드하고, 브라우저에 구독을 등록·수정·삭제하면서 할인 매칭을 시연**할 수 있습니다. 이 모드는 **로컬 시연 모드이며 Google Sheets에 저장하지 않습니다**. 실제 DB 기반 구독 CRUD·할인 제보·이메일 인증까지 검증하려면 아래 3절에서 **조교님 본인의 테스트용 Google Sheets와 Apps Script**를 생성해 연결해 주세요. 학생의 기존 운영 DB 접근권한은 필요하지 않습니다.
 
-- 프론트엔드: HTML, CSS, JavaScript, Bootstrap, jQuery, Chart.js
-- 배포: Netlify
-- 백엔드: Google Apps Script (`backend/Code.gs`)
-- DB: Google Sheets
-- 기말 데모 기능(개발 중): 할인 조회, 내 구독 매칭, 할인 제보 및 승인
+**제출 코드:** `https://github.com/Jimmy145123/subscriptionnote` (`main`)  
+**기본 배포:** GitHub → Netlify, 선택적으로 GitHub Pages  
+**구현:** HTML/CSS/JavaScript, Chart.js, Google Apps Script, Google Sheets  
+**외부 npm 패키지:** 필요 없음 (Node.js 18+; CI 및 권장 환경 Node.js 22)
 
-## 현재 저장소의 상태 (중요)
+## 1. 평가 시 보여드릴 Core (2개)
 
-이 폴더는 **현재 운영 중인 사이트의 최신 소스가 아닙니다.** 사용자가 업로드한 2026-10-30 프론트엔드 ZIP에 2026-11-13 할인 기능 시연 코드를 합쳤으며, 백엔드는 2026-11-02 발신 별칭 코드 기반입니다. 이번에 제공된 ZIP에는 `feedback.html`과 `js/feedback.js`가 포함되어 있습니다. 다만 이것이 실제 운영 중인 최신 배포 폴더인지는 확인되지 않았습니다. **이 ZIP을 Netlify에 통째로 재배포하지 마세요.** 최종 GitHub 제출 전에 현재 VS Code/Netlify 배포 폴더의 최신 코드를 병합해야 합니다.
+| Core | 입력 → 처리 → 출력 | 확인 페이지 |
+|---|---|---|
+| **① 구독 비용 및 결제 일정 관리** | 서비스·금액·결제주기·날짜 입력 → 월 환산 비용 및 다음 결제일 계산 → 대시보드 + 목록/수정/삭제 | `index.html`, `add-product.html`, `products.html` |
+| **② 보유 구독 기반 할인 정보 연결** | 등록된 서비스명 + 할인 DB → 정규화된 서비스명 매칭 → 관련 혜택 표시, 조건/공식 출처 확인 | `discounts.html` |
 
-할인 페이지에서 보이는 3개의 혜택은 **가상 시연 데이터**이며 실존하는 프로모션이 아닙니다. 공식 출처가 검증된 혜택만 실제 혜택으로 게시해야 합니다.
+- 이메일 인증 후 **결제 2일 전 알림**은 Apps Script 일일 트리거를 이용하는 서버 연결 선택 기능입니다. 트리거/메일 별칭이 설정되지 않으면 실제 발송되지 않습니다.
+- 사용자 의견 제출 및 할인 제보는 Core의 보조 기능입니다.
+- **가상 할인 3건(멜론·유튜브 프리미엄·ChatGPT)은 시연용 가짜 데이터**입니다. 실제 프로모션이나 절감액으로 주장하지 않습니다. 서비스명 매칭은 규칙 기반이며 AI 추천이나 요금제 최적화가 아닙니다. 실제 할인을 적용할 수 있다는 보장도 없습니다.
 
-## 기능 구조
+## 2. 조교님 빠른 배포 (별도 Google 계정 불필요)
 
-1. 구독 등록·조회·수정·삭제 (`index.html`, `products.html`, `add-product.html`, `edit-product.html`)
-2. 결제일 관리 및 이메일 알림 (`accounts.html`, `backend/Code.gs`)
-3. 할인 정보 조회 및 내 구독 관련 필터 (`discounts.html`, `js/discounts.js`)
-4. 할인 정보 사용자 제보 및 관리자 검수 (`discount_reports`, `discount_offers` Google Sheets 탭)
+### 방법 A. Netlify GitHub 저장소 연결 (권장)
 
-## 설치·배포
+1. Netlify 가입/로그인 → **Add new project / Import an existing project** → GitHub를 선택합니다.
+2. 저장소 **`Jimmy145123/subscriptionnote`**를 선택합니다. 비공개 저장소라면 Netlify에 해당 저장소 접근권한을 허용하거나 평가자에게 저장소 접근권한을 부여해야 합니다.
+3. Production branch를 **`main`**으로 선택합니다.
+4. 설정은 저장소 루트의 `netlify.toml`을 사용합니다.
+   - **Base directory:** 저장소 루트(빈칸)
+   - **Build command:** `node scripts/build-site.cjs`
+   - **Publish directory:** `dist`
+   - **Node.js:** `22`
+5. **환경변수를 입력하지 않고 Deploy**합니다. 이 상태가 `로컬 시연 모드`입니다.
+6. 사이트 URL에서 `index.html`과 `discounts.html`을 열어 2-3절의 시연을 확인하세요.
 
-정확한 설정은 [docs/SETUP.md](docs/SETUP.md) 및 [docs/MERGE_LATEST.md](docs/MERGE_LATEST.md)를 참고하세요.
+> `dist/js/api-config.js`는 빌드 과정에서 자동 생성됩니다. 소스 저장소에 `js/api-config.js`가 없는 것이 정상이며 **404 오류가 나지 않아야** 합니다. 기존 코드에서 이 파일이 누락돼 생기던 배포 문제를 수정했습니다.
 
-`js/api-config.js`는 개인별 배포 설정이므로 Git에서 제외했습니다. `js/api-config.example.js`를 복사해서 로컬에 API URL을 입력해야 합니다. Apps Script에서는 `SUB_NOTE_SHEET_URL`, `SUB_NOTE_SENDER_ALIAS`를 스크립트 속성으로 설정해야 합니다.
+### 방법 B. 터미널에서 로컬 빌드 재현
 
-## 보안 및 제한사항
+```bash
+git clone https://github.com/Jimmy145123/subscriptionnote.git
+cd subscriptionnote
+node --version
+node tests/offer-matcher.test.cjs
+node tests/deploy.test.cjs
+node scripts/build-site.cjs
+node scripts/check-build.cjs
+python3 -m http.server 8000 --directory dist
+```
 
-기존 API는 GET/JSONP와 브라우저 내 `ownerKey`로 접근하므로 **실제 사용자 인증이 아닙니다.** 개인 데이터나 운영용 결제 정보를 저장하는 서비스로 사용해서는 안 됩니다. 실제 운영 전 계정 인증, 쓰기 요청 인증, 서버 측 검증, 데이터 접근 권한 및 개인정보 처리를 강화해야 합니다.
+`http://localhost:8000/` 접속 → 상단 상태 `로컬 시연 모드` 확인. 빌드 검사 출력에 `PASS`가 표시되어야 합니다. `npm install`은 필요하지 않습니다.
 
-Google Sheets의 실제 사용자 이메일·IP·브라우저 식별값 등은 GitHub에 업로드하지 않습니다.
+### 2-3. 조교님 로컬 시연 시나리오 (3분 이내)
 
-## 템플릿 출처
+1. 첫 화면 `대시보드`에서 구독 목록 및 월 지출을 확인합니다.
+2. `구독 등록`에서 **멜론**, **12,000원**, **매월**, **오늘 이후의 날짜**를 넣고 저장합니다.
+3. `내 구독`에서 멜론이 등록되어 있는지 확인하고 필요하면 수정합니다. 월 지출이 대시보드에 반영됩니다.
+4. `할인 안내`에서 `내 구독 관련` 탭을 누르면 **멜론에 대응하는 가상 예시 혜택**이 표시됩니다. 상단에 등록한 구독 수·관련 혜택 보유 구독 수·월 환산 비용이 표시됩니다.
+5. `내 구독`에서 삭제 → 새로고침 후 목록에서 사라지는지 확인합니다.
 
-프론트엔드는 [Tooplate 2108 Dashboard](https://www.tooplate.com/view/2108-dashboard)를 바탕으로 수정되었습니다. 포함된 서드파티 라이브러리의 라이선스는 관련 파일에서 확인하세요.
+이 흐름은 **브라우저의 localStorage에만 저장**됩니다. 시크릿 모드/다른 브라우저로 옮기면 동일 데이터가 표시되지 않습니다. **Google Sheets 저장·이메일 알림·할인 제보는 로컬 모드에서 작동하지 않습니다.**
+
+## 3. 구글 DB까지 재현하기 (완전한 서버 연결 테스트)
+
+별도 Google 계정 및 본인에게 권한이 있는 새 프로젝트에서 진행합니다. 기존 학생의 시트 링크를 사용하지 않습니다.
+
+1. https://script.google.com/ 에서 **새 Apps Script 프로젝트**를 만듭니다.
+2. 기본 `Code.gs`를 저장소의 **`backend/Code.gs` 전체 내용으로 교체**합니다. *새 프로젝트에서만 허용; 기존에 사용 중인 운영 코드에는 덮어쓰지 마세요.*
+3. Apps Script 왼쪽 **파일 옆 `+` → 스크립트**에서 `TA_SETUP`을 만들고 **`backend/TA_SETUP.gs`** 전체를 붙여넣습니다.
+4. 함수 선택 메뉴에서 **`setupNewTaDemoWorkbook` 실행 → 승인**합니다. 실행 로그의 `DEMO SPREADSHEET` URL에서 새로운 Google Sheets가 생성됐는지 확인합니다. 해당 함수는 기존 연결(`SUB_NOTE_SHEET_URL`)이 있으면 작동을 거부하므로 원본 DB를 덮어쓰지 않습니다.
+5. Sheets에 `subscriptions`, `visitors`, `reminder_settings`, `reminder_log`, `tab_final`, `discount_offers`, `discount_reports`가 존재하는지 확인합니다. `discount_offers`에는 **가상 3건**이 들어 있습니다.
+6. Apps Script **배포 → 새 배포 → 웹 앱**을 선택하고, **실행 사용자 `나`, 접근 권한 `모든 사용자`(가능한 계정에서)**로 설정해 배포합니다. Google 조직 정책상 `모든 사용자`가 불가능하면 브라우저 연결이 제한됩니다.
+7. 배포한 `/exec` 주소를 브라우저에서 확인합니다.
+   - `<YOUR_EXEC_URL>?action=ping` → `success:true`, `version:subscription-v1`
+   - `<YOUR_EXEC_URL>?action=read&table=discount_offers` → `success:true`, `data`에 가상 혜택 3건
+8. Netlify에서 **Project configuration → Environment variables**에 아래 값을 등록하고 **새 배포를 실행**합니다. 이 URL은 클라이언트에 공개되므로 비밀번호·토큰이 아닙니다.
+
+   | Key | Value |
+   |---|---|
+   | `SUBSCRIPTION_API_URL` | `https://script.google.com/macros/s/<DEPLOYMENT_ID>/exec` |
+
+9. Netlify 새 빌드가 완료되면 사이트의 `대시보드`에 **`Google Sheets 연결됨`**이 표시되는지 확인합니다. 구독 등록 → 수정 → 삭제를 진행하고 `subscriptions` 시트에서 데이터가 반영되는지 확인합니다. `할인 안내`는 시트의 가상 혜택을 읽고 서비스명에 따라 관련 혜택을 필터링합니다.
+10. 할인 제보를 시험하려면 `discounts.html`에서 HTTPS 출처를 포함한 **테스트용** 제보를 제출하고, DB `discount_reports`에 `pending` 행이 생성되는지 확인합니다. 제보는 승인 전 공개되지 않습니다.
+
+**앱스 스크립트 재배포:** `Code.gs`를 수정했다면 **배포 관리 → 기존 배포 편집 → 버전 `새 버전` → 배포**를 눌러야 웹 앱 코드가 바뀝니다. Netlify 환경변수를 변경했다면 별도로 **새 Netlify 빌드**가 필요합니다.
+
+### 이메일 알림을 시험하는 경우 (선택)
+
+Google Apps Script **프로젝트 설정 → 스크립트 속성**에 `SUB_NOTE_SENDER_ALIAS`를 해당 Google 계정에 확인된 발신 별칭 주소로 등록합니다. `authorizeMailAccess`로 발신 권한을 확인하고 `installDailyReminderTrigger`로 일일 트리거를 설치합니다. 사이트의 `accounts.html`에서 테스트용 이메일 인증 및 알림 신청을 진행합니다. 트리거가 실행되는 날 기준 정확히 2일 뒤 결제 예정인 구독에 대해서만 발송됩니다. 이 기능은 Apps Script 권한·발신 별칭·메일 할당량에 영향을 받으므로 배포 직후 즉시 메일이 발송되는 방식이 아닙니다.
+
+## 4. GitHub Pages (선택)
+
+`docs/github-pages.workflow.yml`을 `.github/workflows/deploy-pages.yml`로 복사하여 커밋한 뒤, 저장소 **Settings → Pages → Build and deployment → GitHub Actions**로 설정합니다. GitHub Pages는 정적 웹사이트만 배포하며 Apps Script는 별도로 필요합니다. GitHub Free의 비공개 저장소에서는 Pages가 지원되지 않을 수 있으므로 **Netlify 경로를 우선** 추천합니다. 필요하면 GitHub **Actions variables**에 `SUBSCRIPTION_API_URL`을 등록하고 재배포하세요. Project Pages 경로는 `/subscriptionnote/`입니다.
+
+## 5. 기능별 성공 기준
+
+| 검증 항목 | 로컬 데모 | 서버 연결 |
+|---|---|---|
+| 첫 화면·할인 페이지 열기 | 정상 | 정상 |
+| 구독 등록·수정·삭제 | 해당 브라우저에 저장 | `subscriptions` 시트에 저장 |
+| 월 환산 비용 및 결제일 계산 | 정상 | 정상 |
+| 서비스명과 할인 혜택 매칭 | 로컬 가상 혜택 3건과 비교 | 시트의 승인/가상 혜택과 비교 |
+| 할인 제보·의견 제출 | 비활성 | 시트에 저장 |
+| 이메일 인증·자동 발송 | 비활성 | 별칭·트리거 설정 후 이용 |
+
+### 장애 대응
+
+| 증상 | 원인·조치 |
+|---|---|
+| Netlify 빌드 실패 | Base 디렉터리가 저장소 루트인지, Node.js 18+인지, `netlify.toml`이 읽히는지 확인 |
+| `api-config.js` 404 | Publish directory가 `dist`인지, 빌드 로그에 `Site built into dist/`가 있는지 확인 |
+| DB 연결 실패 | `/exec` 주소·앱 접근권한·Netlify 환경변수·재배포 여부 확인 |
+| 웹 화면은 열리나 등록 안 됨 | `SUBSCRIPTION_API_URL`이 설정된 상태에서 백엔드가 실패하면 **의도적으로 로컬 저장을 막습니다**. 잘못된 서버에 기록되는 것을 방지하기 위해서입니다 |
+| 할인 데이터가 모두 가상 | 최초 시드 3건은 실제 상업 혜택이 아닙니다. 실혜택은 공식 URL·확인일을 검증해 `approved`로 등록해야 합니다 |
+| 메일이 오지 않음 | 발신 별칭 인증, Apps Script 접근권한, 일일 트리거 및 이메일 한도 확인 |
+| 저장소가 보이지 않음 | 저장소 소유자가 조교에게 GitHub Private 접근권한을 주었는지 확인 |
+
+## 6. 보안·데이터·범위
+
+- 수업용 프로토타입이며 **실제 계정 로그인/인증을 구현하지 않았습니다.** 브라우저의 `ownerKey`는 인증이 아니고, 현재 JSONP GET API는 정식 상용 서비스에 적합하지 않습니다. 실제 이메일/구독정보 등 민감한 데이터를 저장하지 마세요.
+- GitHub에는 원본 학생 DB의 개인정보, 발신자 비밀정보, 임시 토큰을 올리지 않습니다. `js/api-config.js`, `dist/`, `.env`는 Git에서 제외했습니다.
+- 가상 할인 3건은 명시적으로 `demo`이며 실제 할인 추천과 절감액으로 해석해서는 안 됩니다. `approved` 혜택도 이용 전에 적용 조건을 재확인해야 합니다.
+- `SUBSCRIPTION_API_URL`은 브라우저에 공개됩니다. Google Apps Script 웹 앱 URL을 비밀키로 생각하지 마세요.
+- 실제 사용자 반응은 선택사항입니다. 수집했다면 참여자 수·날짜·실행 과제·관찰 결과를 기록하고, 수집하지 않았다면 데이터를 꾸미지 않습니다.
+- 기존 운영 Netlify와 GitHub 소스 버전이 동일한지는 검증되지 않았습니다. **기존 운영 사이트를 무검토로 덮어쓰지 말고 별도의 테스트 Netlify 사이트에서 이 저장소를 먼저 배포하세요.**
+
+## 프로젝트 구조
+
+```text
+index.html, products.html, add-product.html, edit-product.html
+accounts.html, discounts.html, feedback.html, login.html
+js/app.js                    구독 CRUD/대시보드 (로컬 시연 + DB 모드)
+js/offer-matcher.js          구독과 혜택의 규칙 기반 매칭
+js/discounts.js              할인 목록·매칭·제보 UI
+backend/Code.gs              Apps Script (구독·방문·알림·할인 API)
+backend/TA_SETUP.gs          새 테스트 Google Sheets DB 준비
+scripts/build-site.cjs       dist 정적 프론트엔드 빌드/API 설정 생성
+scripts/check-build.cjs      배포 리소스 검사
+netlify.toml                  Netlify 설정
+.github/workflows/build-check.yml    push 시 자동 빌드·테스트
+```
+
+**UI 출처:** [Tooplate 2108 Dashboard](https://www.tooplate.com/view/2108-dashboard). 포함된 서드파티 코드와 `LICENSE-fullcalendar.txt`의 라이선스 정보를 참고하세요.

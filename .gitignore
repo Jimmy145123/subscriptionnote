@@ -17,3 +17,6 @@ data/
 backups/
 .tmp/
 .cache/
+
+dist/
+.netlify/

@@ -33,3 +33,7 @@
 #reminder-code-section{padding-top:15px}
 #reminder-code-section[hidden]{display:none!important}
 #disable-reminders-btn:disabled{opacity:.5;cursor:not-allowed}
+
+/* Dashboard shortcut to the second core function */
+.summary-discount-link{font-size:17px;letter-spacing:-.3px;font-weight:800;color:#315de8}
+.summary-discount-link:hover{color:#204ac0}

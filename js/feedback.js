@@ -6,6 +6,12 @@
   if (!form) return;
   var button = document.getElementById('submit');
   var error = document.getElementById('feedback-error');
+  if (!ENDPOINT) {
+    button.disabled = true;
+    button.textContent = '서버 연결 후 의견 제출 가능';
+    error.textContent = '현재는 로컬 시연 모드입니다. 의견 제보는 Google Apps Script를 연결한 이후 사용할 수 있습니다.';
+    return;
+  }
 
   function setBusy(busy) {
     button.disabled = busy;

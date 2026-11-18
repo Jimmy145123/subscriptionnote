@@ -1,0 +1,9 @@
+[build]
+  command = "node scripts/build-site.cjs"
+  publish = "dist"
+
+# This is a plain static website. The Google Apps Script backend is deployed separately.
+# Only the dist/ folder is published; backend source and local project files are excluded.
+
+[build.environment]
+  NODE_VERSION = "22"

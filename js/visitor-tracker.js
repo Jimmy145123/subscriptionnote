@@ -6,6 +6,8 @@ var OWNER_STORAGE_KEY='subscription-notebook-owner-v1';
 var ENDPOINT=window.SUBSCRIPTION_API_URL||'';
 var banner=document.getElementById('privacy-consent');
 if(!banner)return;
+// A static deployment without a backend should not request an IP address or show a tracking consent.
+if(!ENDPOINT){banner.classList.add('hidden');return;}
 function padValue(value){return value<10?'0'+value:value;}
 function getTimeStamp(){var d=new Date();return d.getFullYear()+'-'+padValue(d.getMonth()+1)+'-'+padValue(d.getDate())+' '+padValue(d.getHours())+':'+padValue(d.getMinutes())+':'+padValue(d.getSeconds());}
 // app.js가 생성하는 ownerKey에서 분석용 ID를 단방향 해시로 파생합니다.
