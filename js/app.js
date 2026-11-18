@@ -17,6 +17,7 @@
   const LOCAL_DEMO = !API_URL;
   let state = loadLocalPreview();
   let chart = null;
+  let reminderUi = null;
 
   function dateOnly(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
   function asISO(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
@@ -186,7 +187,7 @@
     form.querySelector('#amount').value = editing.amount;
     form.querySelector('#cycle').value = editing.cycle;
     form.querySelector('#next-date').value = asISO(nextBill(editing) || dateFromISO(editing.nextDate));
-    form.querySelector('#reminder').value = editing.reminder;
+    form.querySelector('#reminder').checked = editing.reminder === 'yes';
     form.querySelector('#memo').value = editing.memo || '';
   }
   function createId() {
@@ -205,6 +206,7 @@
       if (!editing) { if (connected) {form.classList.add('hidden'); document.getElementById('edit-not-found').classList.remove('hidden');} return; }
       populateForm(editing);
     }
+    if (!reminderUi) reminderUi = setupInlineReminder(form);
     form.addEventListener('submit', async ev => {
       ev.preventDefault();
       if (!connected && !LOCAL_DEMO) { formMessage('Google Sheets 연결에 실패했습니다. 서버 연결을 확인해 주세요.'); return; }
@@ -213,7 +215,13 @@
       const amount = Number(form.querySelector('#amount').value);
       const cycle = form.querySelector('#cycle').value;
       const nextDate = form.querySelector('#next-date').value;
-      const reminder = form.querySelector('#reminder').value;
+      const reminder = form.querySelector('#reminder').checked ? 'yes' : 'no';
+      if (!LOCAL_DEMO && reminder === 'yes' && (!reminderUi || !reminderUi.isVerified())) {
+        formMessage('결제 알림을 받으려면 아래에서 이메일 인증을 완료하거나 알림 체크를 해제해 주세요.');
+        const section = document.getElementById('payment-reminder');
+        if (section) section.scrollIntoView({behavior:'smooth',block:'center'});
+        return;
+      }
       const memo = form.querySelector('#memo').value.trim();
       if (!name || name.length > 60 || !CATEGORIES.includes(category) || !Number.isSafeInteger(amount) || amount < 0 || amount > 100000000 || !['monthly', 'yearly'].includes(cycle) || !dateFromISO(nextDate)) {
         formMessage('서비스 이름, 결제 금액, 결제일을 확인해 주세요.'); return;
@@ -295,95 +303,148 @@
     });
   }
 
-  function setupSettings() {
-    const form = document.getElementById('settings-form');
-    if (!form) return;
-    const message = document.getElementById('settings-message');
-    const emailField = document.getElementById('email');
+  // User selects a per-subscription preference and verifies one reusable
+  // receiving address without leaving the add/edit page. Existing backend
+  // endpoints and schema are reused; no email is sent in local demo mode.
+  function setupInlineReminder(form) {
+    const choice = form.querySelector('#reminder');
+    const details = document.getElementById('reminder-details');
+    const statusEl = document.getElementById('reminder-current-status');
+    const emailEditor = document.getElementById('reminder-email-form');
+    const emailInput = document.getElementById('reminder-email');
     const consent = document.getElementById('reminder-consent');
+    const sendButton = document.getElementById('request-code-btn');
     const codeSection = document.getElementById('reminder-code-section');
     const codeInput = document.getElementById('reminder-code');
-    const codeButton = document.getElementById('verify-code-btn');
+    const verifyButton = document.getElementById('verify-code-btn');
+    const verifiedActions = document.getElementById('reminder-verified-actions');
+    const changeButton = document.getElementById('change-reminder-email-btn');
     const disableButton = document.getElementById('disable-reminders-btn');
-    const statusEl = document.getElementById('reminder-current-status');
-    const sendButton = document.getElementById('request-code-btn');
-    if (LOCAL_DEMO) {
-      statusEl.textContent = '로컬 시연 모드에서는 이메일 알림을 발송하지 않습니다. Google Apps Script 연결이 필요합니다.';
-      sendButton.disabled = true;
-      disableButton.disabled = true;
-      message.textContent = '알림 기능은 서버 연결과 Gmail 별칭 인증, 일일 트리거 설치 후 사용할 수 있습니다.';
-      const reset = document.getElementById('reset-demo');
-      if (reset) reset.addEventListener('click', () => {
-        if (!confirm('이 브라우저에 저장된 시연 구독 전체를 지울까요?')) return;
-        localStorage.removeItem(LOCAL_KEY);
-        notify('로컬 시연 구독을 삭제했습니다.');
-        window.location.reload();
-      });
-      return;
+    const message = document.getElementById('reminder-message');
+    const state = {loaded:false, verified:false, maskedEmail:'', changing:false};
+    if (!choice || !details || !statusEl) return {load:async()=>{},isVerified:()=>false};
+    function render() {
+      details.hidden = !choice.checked;
+      if (!choice.checked) return;
+      if (LOCAL_DEMO) {
+        statusEl.textContent = '로컬 시연 모드: 알림 희망 여부만 저장됩니다. 실제 이메일은 발송되지 않습니다.';
+        emailEditor.hidden = true;
+        codeSection.hidden = true;
+        verifiedActions.hidden = true;
+        return;
+      }
+      if (!connected) {
+        statusEl.textContent = '서버 연결 전에는 이메일 인증을 사용할 수 없습니다.';
+        emailEditor.hidden = true;
+        codeSection.hidden = true;
+        verifiedActions.hidden = true;
+        return;
+      }
+      if (!state.loaded) {
+        statusEl.textContent = '이메일 인증 상태 확인 중...';
+        emailEditor.hidden = true;
+        verifiedActions.hidden = true;
+        return;
+      }
+      statusEl.textContent = state.verified
+        ? '이메일 인증 완료 · ' + (state.maskedEmail || '인증된 수신 주소') + ' (실제 발송에는 일일 트리거 필요)'
+        : '이메일 미인증: 아래에서 이메일 주소를 인증해야 알림이 활성화됩니다.';
+      emailEditor.hidden = state.verified && !state.changing;
+      verifiedActions.hidden = !state.verified;
     }
-
-    // The same ownerKey is used for subscriptions, consent logging and reminders.
-    try { ownerKey = ownerToken(); } catch (e) { message.textContent = e.message; }
-    async function loadReminderStatus() {
+    async function load() {
+      if (LOCAL_DEMO || !connected) { render(); return; }
+      state.loaded = false;
+      render();
       try {
-        const data = await api('readReminderSettings', {table:'reminder_settings'});
-        statusEl.textContent = data.enabled ? '알림 사용 중 · ' + (data.maskedEmail || '이메일 인증 완료') : '알림 사용 안 함';
-        disableButton.disabled = !data.enabled;
-      } catch (e) { statusEl.textContent = '설정 조회 실패: ' + e.message; }
+        const data = await api('readReminderSettings',{table:'reminder_settings'});
+        state.verified = !!data.enabled;
+        state.maskedEmail = data.maskedEmail || '';
+        state.changing = false;
+        state.loaded = true;
+        codeSection.hidden = true;
+        message.textContent = '';
+      } catch (e) {
+        state.loaded = false;
+        state.verified = false;
+        statusEl.textContent = '인증 상태를 확인할 수 없습니다: ' + e.message;
+        emailEditor.hidden = true;
+        verifiedActions.hidden = true;
+        return;
+      }
+      render();
     }
-    form.addEventListener('submit', async (event) => {
-      event.preventDefault();
-      const email = emailField.value.trim();
-      if (!emailField.checkValidity() || !email) {
-        message.textContent = '올바른 이메일 주소를 입력해 주세요.'; return;
-      }
-      if (!consent.checked) {
-        message.textContent = '알림 이메일 수신 및 저장에 동의해야 합니다.'; return;
-      }
+    choice.addEventListener('change', () => {
+      render();
+      formMessage('');
+      if (choice.checked && !state.loaded && connected) load();
+    });
+    sendButton.addEventListener('click', async () => {
+      if (!connected || !state.loaded) { message.textContent='서버 연결을 먼저 확인해 주세요.';return; }
+      const email = emailInput.value.trim();
+      if (!email || !emailInput.checkValidity()) { message.textContent='올바른 이메일 주소를 입력해 주세요.';return; }
+      if (!consent.checked) { message.textContent='이메일 수신 및 저장 동의가 필요합니다.';return; }
       sendButton.disabled = true;
       message.textContent = '인증번호를 보내는 중입니다...';
       try {
-        const r = await api('sendReminderCode', {table:'reminder_settings',email:email,consent:'yes'});
+        const r = await api('sendReminderCode',{table:'reminder_settings',email,consent:'yes'});
         codeSection.hidden = false;
         codeInput.value = '';
         codeInput.focus();
-        message.textContent = r.message || '인증번호를 발송했습니다.';
-      } catch (e) { message.textContent = '인증번호 발송 실패: ' + e.message; }
-      finally { sendButton.disabled = false; }
+        message.textContent = r.message || '인증번호를 발송했습니다. 이메일을 확인해 주세요.';
+      } catch (e) { message.textContent='인증번호 발송 실패: '+e.message; }
+      finally { sendButton.disabled=false; }
     });
-    codeButton.addEventListener('click', async () => {
+    verifyButton.addEventListener('click', async () => {
       const code = codeInput.value.trim();
-      if (!/^\d{6}$/.test(code)) { message.textContent = '이메일로 받은 6자리 인증번호를 입력해 주세요.'; return; }
-      codeButton.disabled = true;
-      message.textContent = '이메일 주소를 확인하는 중입니다...';
+      if (!/^\d{6}$/.test(code)) { message.textContent='6자리 인증번호를 입력해 주세요.';return; }
+      verifyButton.disabled = true;
+      message.textContent = '이메일 인증 중입니다...';
       try {
-        await api('verifyReminderCode', {table:'reminder_settings',code:code});
-        message.textContent = '이메일 인증 및 결제일 2일 전 알림 신청이 완료됐습니다. 실제 자동 발송에는 운영자의 일일 트리거 설치가 필요합니다.';
+        const result = await api('verifyReminderCode',{table:'reminder_settings',code});
+        state.verified = !!result.enabled;
+        state.maskedEmail = result.maskedEmail || '';
+        state.loaded = true;
+        state.changing = false;
+        changeButton.textContent = '이메일 변경';
         codeSection.hidden = true;
         codeInput.value = '';
-        await loadReminderStatus();
+        emailInput.value = '';
+        consent.checked = false;
+        render();
+        formMessage('');
+        message.textContent = '이메일 인증을 완료했습니다. 이제 아래 구독 저장 버튼을 누르세요. 실제 자동 발송에는 운영자의 일일 트리거가 필요합니다.';
       } catch (e) { message.textContent = '인증 실패: ' + e.message; }
-      finally { codeButton.disabled = false; }
+      finally { verifyButton.disabled = false; }
+    });
+    changeButton.addEventListener('click', () => {
+      state.changing = !state.changing;
+      codeSection.hidden = true;
+      message.textContent = state.changing ? '새 이메일 인증이 완료될 때까지 기존 인증 이메일이 유지됩니다.' : '';
+      changeButton.textContent = state.changing ? '이메일 변경 취소' : '이메일 변경';
+      render();
+      if (state.changing) emailInput.focus();
     });
     disableButton.addEventListener('click', async () => {
-      if (!confirm('결제 알림을 해제하고 서버에 저장된 이메일 주소를 삭제할까요?')) return;
+      if (!confirm('인증된 수신 이메일을 삭제하고 모든 결제 알림 발송을 해제할까요?')) return;
       disableButton.disabled = true;
       try {
-        await api('disableReminder', {table:'reminder_settings'});
-        emailField.value = '';
-        consent.checked = false;
+        await api('disableReminder',{table:'reminder_settings'});
+        state.verified = false;
+        state.maskedEmail = '';
+        state.changing = false;
         codeSection.hidden = true;
-        message.textContent = '알림을 해제하고 서버에 저장된 이메일 주소를 삭제했습니다.';
-        await loadReminderStatus();
-      } catch (e) { message.textContent = '해제 실패: ' + e.message; disableButton.disabled = false; }
+        emailInput.value = '';
+        consent.checked = false;
+        choice.checked = false;
+        render();
+        message.textContent = '이메일 인증과 전체 알림 발송을 해제했습니다. 이 구독의 알림 설정은 저장 시 함께 변경됩니다.';
+      } catch (e) { message.textContent = '이메일 해제 실패: ' + e.message; }
+      finally { disableButton.disabled=false; }
     });
-    loadReminderStatus();
-    const reset = document.getElementById('reset-demo');
-    if (reset) reset.addEventListener('click', () => {
-      if (!confirm('과거의 로컬 데모 구독만 지울까요? Google Sheets의 구독 정보는 삭제하지 않습니다.')) return;
-      localStorage.removeItem(LOCAL_KEY);
-      notify('로컬 데모 정보를 삭제했습니다.');
-    });
+    if (location.hash === '#payment-reminder') choice.checked = true;
+    render();
+    return {load,isVerified:()=>state.loaded && state.verified};
   }
 
   function renderPage() {
@@ -398,6 +459,7 @@
       status('로컬 시연 모드', false);
       renderPage();
       if (document.body.getAttribute('data-page') === 'edit') setupForm(true);
+      if (reminderUi) reminderUi.load();
       return;
     }
     status('DB 연결 중', false);
@@ -413,6 +475,7 @@
       status('Google Sheets 연결됨', true);
       renderPage();
       if (document.body.getAttribute('data-page') === 'edit') setupForm(true);
+      if (reminderUi) reminderUi.load();
     } catch (e) {
       console.error('Subscription API:', e.message);
       connected = false;
@@ -421,6 +484,7 @@
       const msg = document.getElementById('form-message');
       if (msg) msg.textContent = 'DB 연결 대기: ' + e.message;
       notify(e.message);
+      if (reminderUi) reminderUi.load();
     }
   }
 
@@ -430,6 +494,5 @@
   renderPage(); // Show old local preview only until the server read finishes.
   if (page === 'subscriptions' && document.getElementById('subscription-rows')) setupList();
   if (page === 'add') setupForm(false);
-  if (page === 'settings') setupSettings();
   connect();
 })();

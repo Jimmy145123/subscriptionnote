@@ -1,0 +1,20 @@
+/* One-screen, verified payment reminder UX shared by add/edit forms. */
+.reminder-inline{margin:23px 0 19px;padding:21px 22px;border:1px solid #d7e2f2;border-radius:16px;background:linear-gradient(140deg,#f7faff,#fefeff)}
+.reminder-inline-header h2{font-size:18px;font-weight:800;letter-spacing:-.4px;color:#233a60;margin:4px 0 8px}
+.reminder-inline-header h2 i{color:#315de8;margin-right:7px}
+.reminder-inline-header p{font-size:13px;line-height:1.7;color:#657790;margin:0 0 15px}
+.reminder-inline-toggle{display:flex;gap:11px;align-items:center;padding:13px 14px;background:#fff;border:1px solid #dae5f4;border-radius:10px;font-size:14px;font-weight:750;color:#263d62;cursor:pointer;line-height:1.5}
+.reminder-inline-toggle input{width:17px;height:17px;flex:none;accent-color:#315de8}
+.reminder-inline-details{border-top:1px solid #dce5f2;margin-top:17px;padding-top:17px}
+.reminder-inline-details[hidden],.reminder-inline-details [hidden]{display:none!important}
+.reminder-inline-details .reminder-status{margin:0 0 13px;line-height:1.6}
+.reminder-inline-details .field{margin:12px 0 9px}
+.reminder-inline-details .field input{max-width:440px}
+.reminder-inline-consent{display:flex;gap:10px;align-items:flex-start;margin:12px 0 7px;font-size:12px;font-weight:500;line-height:1.65;color:#445771;cursor:pointer}
+.reminder-inline-consent input{margin-top:4px;flex:none;accent-color:#315de8}
+.reminder-inline-small{font-size:11px;line-height:1.8;color:#78869a;margin:9px 0 10px}
+.reminder-inline-message{font-size:12px;line-height:1.7;color:#2c5086;margin:10px 0 0;min-height:1em}
+.reminder-inline-actions{display:flex;gap:9px;flex-wrap:wrap;margin:8px 0}
+.reminder-inline-details button{font-size:12px}
+#reminder-code-section{padding-top:13px}
+@media(max-width:600px){.reminder-inline{padding:17px 14px}.reminder-inline-actions{flex-direction:column}.reminder-inline-actions button{width:100%}}

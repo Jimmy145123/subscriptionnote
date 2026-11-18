@@ -23,6 +23,7 @@ jobs:
         run: |
           node tests/offer-matcher.test.cjs
           node tests/backend-discounts.test.cjs
+          node tests/reminder-inline.test.cjs
           node tests/deploy.test.cjs
       - name: Build static site
         run: node scripts/build-site.cjs

@@ -23,3 +23,11 @@
 - 실제 Gmail 이메일 발송 및 정기 트리거
 - 실제 Netlify 및 GitHub Pages 배포 성공 여부
 - 실제 최신 상업 할인 혜택 (가상 데이터만 시드로 포함)
+
+## 결제 알림 통합 (2026-11-18)
+
+- 구독 등록/수정 화면에서 알림 체크와 이메일 인증을 한 번에 진행하도록 통합.
+- 별도 `알림 설정` 메뉴 제거 (`accounts.html`은 기존 링크를 위한 리다이렉트로 유지).
+- 기존 Apps Script `readReminderSettings`, `sendReminderCode`, `verifyReminderCode`, `disableReminder` API 재사용.
+- API 미연결 로컬 모드는 실제 이메일 발송 불가를 명시하고, 연결 모드에서는 이메일 미인증 상태로 알림 사용 구독을 저장할 수 없도록 검증.
+- CI에 `tests/reminder-inline.test.cjs` 추가.
