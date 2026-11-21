@@ -158,3 +158,17 @@ netlify.toml                  Netlify 설정
 ```
 
 **UI 출처:** [Tooplate 2108 Dashboard](https://www.tooplate.com/view/2108-dashboard). 포함된 서드파티 코드와 `LICENSE-fullcalendar.txt`의 라이선스 정보를 참고하세요.
+
+
+## Core 2: 공식 출처 기반 구독 비용 최적화 (2026-11-21 기준)
+
+- `js/verified-offers.js`: 공식 안내를 확인하고 수동으로 정리한 **가격·조건 스냅샷** 21개. 그중 13개만 `approved`로 표시하고 8개는 `needs_review`로 보류합니다. **실시간 할인 API나 자동 크롤러가 아닙니다.**
+- `discounts.html`: 실제 승인 정보만 목록에 노출; 자신이 등록한 구독명과 매칭합니다. 학생·네이버플러스·U+ VIP·신규회원 조건을 로컬 브라우저에서 선택할 수 있으며 이를 **입력 기반 조건**으로 표시합니다. 가입자격을 자동으로 검증하지 않습니다.
+- `js/discounts.js`: `plan_switch`와 `annual_prepaid` 요금제에만 사용자 등록 월 환산 금액과 비교한 **차액**을 표시합니다. 공유·묶음·무료체험 및 정확한 가격이 불명확한 항목은 자동 절감액 산정에서 제외합니다. 기능이 달라지는 요금제의 경우 경고합니다.
+- **실제 할인 신청은 수행하지 않습니다.** 공식 사이트 링크에서 최종 조건·가격·중복 결제를 확인합니다.
+- Google Apps Script API가 준비되어 있으면 `discount_offers` 시트의 승인 항목으로 바꿔 표시합니다. **이때 정적 목록과 API가 같은 항목 ID를 사용**하면 `verified-offers.js`에 포함된 조건 메타데이터와 자동 매칭됩니다.
+- Google Sheets DB에 접근할 수 없는 조교도 **구독 등록 → 혜택 매칭 → 조건 선택 → 출처 이동**을 직접 실행할 수 있습니다. 알림 메일·제보 등록·클라우드 저장은 별도의 Google Apps Script 설정이 필요합니다.
+- 신규 조교용 독립 시트 생성: `backend/Code.gs`와 `backend/TA_SETUP.gs`를 새 Apps Script에 붙여 넣은 후 `setupNewTaDemoWorkbook()`을 한 번 실행하면 승인 데이터 13건을 넣습니다. **기존 실서비스 시트에 실행하지 마세요.**
+- 코드 확인: `node tests/verified-offers.test.cjs && node tests/offer-matcher.test.cjs && node tests/deploy.test.cjs && node scripts/check-build.cjs`
+
+**데이터 업데이트 프로세스:** 원본 공식 페이지의 가격·자격·기간 확인 → 검증일 기록 → `needs_review`에서 `approved`로 수동 변경 → 사이트 반영. 무단 자동 크롤링 및 자동 승인은 구현하지 않았습니다. 가격은 변동될 수 있고 사용자의 현재 요금제와 실제 혜택이 다를 수 있습니다. `docs/OFFICIAL_OFFERS_2026-11-21.md`에 출처 및 판단 근거를 적었습니다.

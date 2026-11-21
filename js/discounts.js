@@ -7,13 +7,16 @@
   const Matcher = window.SubscriptionNoteMatching;
   const OWNER_STORAGE_KEY = 'subscription-notebook-owner-v1';
   const OLD_LOCAL_KEY = 'subscription-notebook-v1';
-  const DEFAULT_DEMO_OFFERS = [
-    {id:'demo-melon',serviceName:'멜론',title:'음악 구독 결제수단 할인 예시',benefit:'월 2,000원 할인 (가상)',conditions:'특정 결제수단을 사용하면 할인이 적용된다고 가정한 시연 데이터',validUntil:'',verifiedAt:'',isDemo:true,sourceUrl:''},
-    {id:'demo-youtube',serviceName:'유튜브 프리미엄',title:'영상 구독 요금제 변경 예시',benefit:'월 1,500원 절약 (가상)',conditions:'요금제를 변경해 절약할 수 있다고 가정한 시연 데이터',validUntil:'',verifiedAt:'',isDemo:true,sourceUrl:''},
-    {id:'demo-chatgpt',serviceName:'ChatGPT',title:'생산성 구독 프로모션 예시',benefit:'월 10% 할인 (가상)',conditions:'한시적으로 할인 프로모션이 진행된다고 가정한 시연 데이터',validUntil:'',verifiedAt:'',isDemo:true,sourceUrl:''}
-  ];
-  const DEMO_SUBSCRIPTIONS = [{name:'멜론'}, {name:'유튜브 프리미엄'}, {name:'ChatGPT'}];
-  const state = {offers:DEFAULT_DEMO_OFFERS.slice(), subscriptions:[], view:'all', search:'', live:false, simulated:false};
+  // These are manually verified snapshots from official Korean provider pages.
+  // They are not real-time APIs, and their validity must be rechecked.
+  const OFFICIAL_OFFERS = Array.isArray(window.SubscriptionNoteOfficialOffers)
+    ? window.SubscriptionNoteOfficialOffers.filter(o => o.status === 'approved' && !o.isDemo && (!o.validUntil || o.validUntil >= new Date().toISOString().slice(0,10)))
+    : [];
+  const OFFICIAL_BY_ID = Object.fromEntries(OFFICIAL_OFFERS.map(o => [o.id,o]));
+  const PROFILE_KEY = 'subscription-note-discount-conditions-v1';
+  let eligibility = {student:'unknown',naverPlus:'unknown',uplusVIP:'unknown',newCustomer:'unknown'};
+  const DEMO_SUBSCRIPTIONS = [{name:'Spotify'}, {name:'넷플릭스'}, {name:'유튜브 프리미엄'}];
+  const state = {offers:OFFICIAL_OFFERS.slice(), subscriptions:[], view:'all', search:'', live:false, simulated:false};
   let ownerKey = '';
 
   function el(id) { return document.getElementById(id); }
@@ -82,21 +85,56 @@
       n.classList.toggle('backend-disconnected', !live);
     });
   }
+  function offerEligibility(offer) {
+    const needed = Array.isArray(offer.requires) ? offer.requires : [];
+    if (!needed.length) return {kind:'open',label:'공식 조건 확인'};
+    let unknown = false;
+    for (const req of needed) {
+      if (!Object.prototype.hasOwnProperty.call(eligibility, req)) {unknown = true;continue;}
+      if (eligibility[req] === 'no') return {kind:'not-qualified',label:'입력 조건상 미해당'};
+      if (eligibility[req] !== 'yes') unknown = true;
+    }
+    return unknown ? {kind:'unconfirmed',label:'추가 조건 확인 필요'} : {kind:'possible',label:'입력 조건상 해당 가능'};
+  }
+  function monthlyDifference(offer) {
+    if (offerEligibility(offer).kind === 'not-qualified' || offerEligibility(offer).kind === 'unconfirmed') return '';
+    if (offer.priceModel !== 'plan_switch' && offer.priceModel !== 'annual_prepaid') return '';
+    const target = Number(offer.offerMonthlyKRW);
+    if (!Number.isFinite(target) || target < 0) return '';
+    const sub = state.subscriptions.find(s=>Matcher.matches(s,offer));
+    if (!sub || state.simulated) return '';
+    const amount = Number(sub.amount);
+    if (!Number.isFinite(amount) || amount <= 0) return '';
+    const monthly = amount / (sub.cycle === 'yearly' ? 12 : 1);
+    const diff = Math.round(monthly-target);
+    if (diff <= 0) return '';
+    const money = new Intl.NumberFormat('ko-KR').format(diff);
+    const warning = offer.featureChange ? ' · 기능 차이 있음' : offer.priceModel === 'annual_prepaid' ? ' · 연간 선결제' : '';
+    return '<p class="discount-savings">등록한 결제액과 비교: 월 환산 '+money+'원 차이'+warning+'</p>';
+  }
   function offerHTML(offer) {
-    const demo = !!offer.isDemo;
     const matched = isMine(offer);
-    const external = !demo ? safeUrl(offer.sourceUrl) : '';
+    const external = safeUrl(offer.sourceUrl);
+    const qualifying = offerEligibility(offer);
+    const special = offer.offerType === 'trial' ? '신규 가입 조건' :
+      offer.offerType === 'bundle' ? '묶음·멤버십' :
+      offer.offerType === 'student' ? '학생 요금제' :
+      offer.offerType === 'family' ? '공유 요금제' :
+      offer.offerType === 'annual' ? '연간 결제' : '요금제·제휴';
     const badges = (matched ? '<span class="discount-tag match">내 구독 관련</span>' : '') +
-      '<span class="discount-tag ' + (demo ? 'demo' : '') + '">' + (demo ? '가상 예시' : '출처 확인') + '</span>';
-    let dateLabel = demo ? '시연용 가상 데이터 · 실제 할인 아님' : '확인일 ' + escapeHTML(offer.verifiedAt || '미상');
-    if (offer.validUntil && !demo) dateLabel += ' · 종료 예정 ' + escapeHTML(offer.validUntil);
+      '<span class="discount-tag">'+escapeHTML(special)+'</span>' +
+      '<span class="discount-tag elig-'+qualifying.kind+'">'+escapeHTML(qualifying.label)+'</span>';
+    let dateLabel = '공식 출처 확인일 ' + escapeHTML(offer.verifiedAt || '미상');
+    if (offer.validUntil) dateLabel += ' · 안내 종료일 ' + escapeHTML(offer.validUntil);
+    const warning = offer.featureChange ? '<p class="discount-feature-warning">요금이 저렴해져도 포함된 기능은 달라질 수 있습니다.</p>' : '';
     return '<article class="discount-card ' + (matched ? 'is-match' : '') + '">' +
       '<div class="discount-card-top"><span class="discount-service-name">' + escapeHTML(offer.serviceName) + '</span><div class="discount-card-badges">' + badges + '</div></div>' +
       '<h3>' + escapeHTML(offer.title) + '</h3>' +
       '<div class="discount-benefit">' + escapeHTML(offer.benefit) + '</div>' +
-      '<div class="discount-conditions">' + escapeHTML(offer.conditions || '세부 조건 없음') + '</div>' +
+      '<div class="discount-conditions">' + escapeHTML(offer.conditions || '세부 조건은 공식 페이지를 확인해 주세요.') + '</div>' +
+      warning + monthlyDifference(offer) +
       '<div class="discount-card-footer"><span>' + dateLabel + '</span>' +
-      (external ? '<a href="' + escapeHTML(external) + '" target="_blank" rel="noopener noreferrer">출처 확인 <i class="fas fa-external-link-alt"></i></a>' : '<span>' + (demo ? '실제 혜택 신청 불가' : '출처 미등록') + '</span>') +
+      (external ? '<a href="' + escapeHTML(external) + '" target="_blank" rel="noopener noreferrer">공식 출처 확인 <i class="fas fa-external-link-alt"></i></a>' : '<span>출처 확인 불가</span>') +
       '</div></article>';
   }
   function render() {
@@ -121,7 +159,7 @@
     el('discount-subscription-hint').textContent = state.simulated
       ? '예시 구독 3개로 매칭을 체험 중입니다. 실제 구독 데이터는 변경하지 않습니다.'
       : state.subscriptions.length
-        ? '내 구독 ' + state.subscriptions.length + '개와 관련된 할인 정보를 우선 확인할 수 있습니다.'
+        ? '내 구독 ' + state.subscriptions.length + '개와 관련된 공식 혜택을 우선 확인할 수 있습니다. 적용 자격은 따로 판단합니다.'
         : '등록된 구독이 없어 관련 혜택이 표시되지 않습니다. 구독을 등록하거나 예시로 체험해 보세요.';
     const q = state.search.trim().toLowerCase();
     const items = (state.view === 'mine' ? mine : all).filter(x =>
@@ -148,7 +186,7 @@
       ownerKey = ownerToken();
     } catch (error) {
       setNotice('보안 키를 생성할 수 없어 서버 연동 기능을 사용할 수 없습니다. HTTPS로 열어 주세요.', true);
-      setConnection('로컬 예시 화면', false);
+      setConnection('수동 검증 할인 목록', false);
       return;
     }
     // Existing subscriptions read works even before deploying the new discount API.
@@ -158,16 +196,12 @@
     ]);
     if (results[0].status === 'fulfilled' && Array.isArray(results[0].value.data)) {
       state.live = true;
-      state.offers = results[0].value.data;
-      setConnection('Google Sheets 할인 정보 연동', true);
-      if (state.offers.some(o => o.isDemo)) {
-        setNotice('가상 예시 혜택이 포함되어 있습니다. 가상 예시는 실제로 진행 중인 할인이 아닙니다.', true);
-      } else {
-        setNotice('표시된 할인 정보는 관리자가 출처와 확인일을 등록하고 공개 승인한 항목입니다. 적용 전 공식 안내를 다시 확인해 주세요.', false);
-      }
+      state.offers = results[0].value.data.map(o => Object.assign({}, OFFICIAL_BY_ID[o.id] || {}, o)).filter(o=>!o.isDemo);
+      setConnection('Google Sheets 공식 혜택 연동', true);
+      setNotice('공식 출처와 확인일이 등록된 혜택입니다. 이 정보는 실시간 가격 데이터가 아닙니다. 적용 전 공식 안내를 다시 확인해 주세요.', false);
     } else {
-      setConnection('가상 예시로 미리보기', false);
-      setNotice('할인 기능의 서버 배포 전입니다. 아래 항목은 모두 가상 시연 데이터이며, 실제 할인 정보가 아닙니다.', true);
+      setConnection('공식 출처 수동 확인 목록', false);
+      setNotice('실제 공식 페이지를 2026-11-21에 수동 확인한 스냅샷입니다. 자동 갱신되는 정보는 아니며, 신청 전 공식 페이지의 요금과 조건을 다시 확인하세요.', true);
     }
     if (results[1].status === 'fulfilled' && Array.isArray(results[1].value.data) && !state.simulated) {
       state.subscriptions = results[1].value.data;
@@ -230,7 +264,7 @@
   el('discount-demo-subs').addEventListener('click', function () {
     state.simulated = !state.simulated;
     state.subscriptions = state.simulated ? DEMO_SUBSCRIPTIONS : previewSubscriptions();
-    this.textContent = state.simulated ? '예시 구독 체험 끝내기' : '예시 구독으로 매칭 체험';
+    this.textContent = state.simulated ? '예시 구독 확인 끝내기' : '예시 구독으로 검색 체험';
     if (!state.simulated && ownerKey) {
       api('read','subscriptions',{ownerKey:ownerKey}).then(r => { if (!state.simulated && Array.isArray(r.data)) { state.subscriptions = r.data; render(); } }).catch(() => {});
     }
@@ -240,5 +274,19 @@
   el('discount-report-form').addEventListener('submit', submitReport);
   const menu = el('mobile-menu');
   if (menu) menu.addEventListener('click', () => el('side-nav').classList.toggle('open'));
+  try {
+    const saved = JSON.parse(localStorage.getItem(PROFILE_KEY) || '{}');
+    for (const k of Object.keys(eligibility)) if (['yes','no','unknown'].includes(saved[k])) eligibility[k] = saved[k];
+  } catch(e) { /* Do not require storage access to browse public offers. */ }
+  for (const k of Object.keys(eligibility)) {
+    const select = el('discount-elig-' + k);
+    if (!select) continue;
+    select.value = eligibility[k];
+    select.addEventListener('change', function() {
+      eligibility[k] = select.value;
+      try { localStorage.setItem(PROFILE_KEY, JSON.stringify(eligibility)); } catch(e) {}
+      render();
+    });
+  }
   load();
 })();

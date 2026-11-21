@@ -3,6 +3,9 @@
   'use strict';
   const aliases = [
     ['youtube-premium', ['유튜브프리미엄','youtubepremium','ytpremium']],
+    ['naverplus', ['네이버플러스','naverplus','네이버멤버십','네이버플러스멤버십']],
+    ['applemusic', ['애플뮤직','applemusic','apple music']],
+    ['pcgamepass', ['pcgamepass','pc game pass','게임패스','xboxgamepass']],
     ['youtube-music', ['유튜브뮤직','youtubemusic']],
     ['chatgpt', ['chatgpt','챗지피티','챗gpt','openai','오픈ai']],
     ['netflix', ['넷플릭스','netflix']],

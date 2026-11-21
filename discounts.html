@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="구독료, 결제일, 할인 혜택을 한곳에서 관리하는 구독노트 시연 서비스">
-  <title>구독 할인 혜택 | 구독노트</title>
+  <meta name="description" content="구독료, 결제일, 공식 출처 기반 절약 정보를 한곳에서 관리하는 구독노트">
+  <title>구독 비용 절약 | 구독노트</title>
   <link rel="stylesheet" href="css/bootstrap.min.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
   <link rel="stylesheet" href="css/tooplate.css">
@@ -19,13 +19,13 @@
       <nav class="nav-links" aria-label="주 메뉴"><a href="index.html" class="nav-link-v2 "><i class="fas fa-home"></i><span>대시보드</span></a>
 <a href="products.html" class="nav-link-v2 "><i class="fas fa-list-alt"></i><span>내 구독</span></a>
 <a href="add-product.html" class="nav-link-v2 "><i class="fas fa-plus-circle"></i><span>구독 등록</span></a>
-<a href="discounts.html" class="nav-link-v2 current"><i class="fas fa-tags"></i><span>할인 안내</span></a>
+<a href="discounts.html" class="nav-link-v2 current"><i class="fas fa-tags"></i><span>비용 절약</span></a>
 
 <a href="feedback.html" class="nav-link-v2 "><i class="fas fa-comment-alt"></i><span>의견 남기기</span></a></nav>
-      <div class="sidebar-bottom"><div class="sidebar-tip"><i class="far fa-lightbulb"></i><span>구독 결제일을 잊지 않도록<br>한곳에서 관리하세요.</span></div><span class="sidebar-demo">수업용 프로토타입 · 로컬/서버 구분</span></div>
+      <div class="sidebar-bottom"><div class="sidebar-tip"><i class="far fa-lightbulb"></i><span>구독 결제일을 잊지 않도록<br>한곳에서 관리하세요.</span></div><span class="sidebar-demo">수동 검증 자료 · 가격 변동 가능</span></div>
     </aside>
     <div class="page-main">
-      <header class="topbar"><button class="mobile-menu" id="mobile-menu" aria-label="메뉴 열기"><i class="fas fa-bars"></i></button><span class="breadcrumb">MY WORKSPACE <i class="fas fa-chevron-right"></i> 할인 안내</span><div class="top-actions"><span class="demo-tag"><span class="status-dot"></span> 할인 정보 연결 확인 중</span><a href="products.html" class="profile-circle" title="내 구독 목록"><i class="far fa-user"></i></a></div></header>
+      <header class="topbar"><button class="mobile-menu" id="mobile-menu" aria-label="메뉴 열기"><i class="fas fa-bars"></i></button><span class="breadcrumb">MY WORKSPACE <i class="fas fa-chevron-right"></i> 비용 절약</span><div class="top-actions"><span class="demo-tag"><span class="status-dot"></span> 할인 정보 연결 확인 중</span><a href="products.html" class="profile-circle" title="내 구독 목록"><i class="far fa-user"></i></a></div></header>
       <main class="main-content discount-main">
   <div class="page-heading discount-heading">
     <div>
@@ -39,23 +39,33 @@
     <div>
       <span class="discount-kicker">구독노트의 새로운 기능</span>
       <h2>내가 쓰는 구독부터,<br><strong>절약할 방법을 확인하세요.</strong></h2>
-      <p>등록해 둔 서비스와 할인 정보를 비교합니다. 이용자가 직접 발견한 혜택도 제보할 수 있습니다.</p>
+      <p>공식 안내에서 확인한 요금제·제휴 혜택과 내 구독을 비교합니다. 혜택의 조건과 기능 차이를 함께 확인하세요.</p>
       <a href="#discount-report" class="discount-hero-link">새 할인 정보 제보하기 <i class="fas fa-arrow-right"></i></a>
     </div>
     <div class="discount-hero-stat"><span>현재 표시된 혜택</span><b id="discount-offer-count">—</b><small id="discount-connection">정보를 불러오는 중입니다.</small></div>
   </section>
   <div class="discount-notice" id="discount-notice" role="status" aria-live="polite">혜택을 불러오고 있습니다.</div>
+  <section class="discount-profile panel" aria-label="추천 조건 설정">
+    <div class="discount-profile-intro"><div class="eyebrow">PERSONALIZED ELIGIBILITY</div><h2>할인 적용 조건 확인</h2><p>선택한 조건은 이 브라우저에만 저장합니다. 대학·멤버십 가입 여부를 서비스에서 직접 인증하지 않으며, 적용 전 공식 사이트 확인이 필요합니다.</p></div>
+    <div class="discount-profile-grid">
+      <label>대학생 여부 <select id="discount-elig-student"><option value="unknown">확인 전</option><option value="yes">예</option><option value="no">아니요</option></select></label>
+      <label>네이버플러스 가입 <select id="discount-elig-naverPlus"><option value="unknown">확인 전</option><option value="yes">가입 중</option><option value="no">미가입</option></select></label>
+      <label>LG U+ VIP/VVIP <select id="discount-elig-uplusVIP"><option value="unknown">확인 전</option><option value="yes">해당</option><option value="no">해당 없음</option></select></label>
+      <label>신규 가입 혜택 대상 <select id="discount-elig-newCustomer"><option value="unknown">확인 전</option><option value="yes">가능성 있음</option><option value="no">기존 가입자</option></select></label>
+    </div>
+    <p class="discount-profile-note">함께 사는 가족·2인 요금제는 공식 가입 조건을 별도로 확인해야 합니다. 항목을 선택하지 않았다고 해서 혜택 적용이 확정되지는 않습니다.</p>
+  </section>
   <section class="discount-personalized" aria-label="내 구독과 관련 혜택 요약">
     <div class="discount-kpi"><span>등록한 구독</span><strong id="discount-subs-count">0</strong><small>이 브라우저의 구독 목록</small></div>
-    <div class="discount-kpi"><span>관련 혜택이 있는 구독</span><strong id="discount-covered-count">0</strong><small>서비스 이름을 기준으로 매칭</small></div>
+    <div class="discount-kpi"><span>관련 혜택이 있는 구독</span><strong id="discount-covered-count">0</strong><small>서비스 일치 기준 · 자격 확인 별도</small></div>
     <div class="discount-kpi"><span>현재 월 환산 구독료</span><strong id="discount-monthly-spend">—</strong><small>연간 요금은 12개월로 나눠 계산</small></div>
     <p class="discount-kpi-summary" id="discount-covered-summary">구독 정보를 확인하고 있습니다.</p>
     <p class="discount-kpi-unmatched" id="discount-unmatched-wrap" hidden>관련 혜택이 없는 서비스: <span id="discount-unmatched"></span></p>
   </section>
   <section class="discount-finder" aria-labelledby="discount-list-heading">
     <div class="discount-finder-top">
-      <div><div class="eyebrow">DISCOVER</div><h2 id="discount-list-heading">할인 혜택 찾아보기</h2><p id="discount-subscription-hint">등록한 구독과 서비스명이 일치하는 혜택을 찾습니다. 실제 적용 가능 여부는 출처와 조건을 확인하세요.</p></div>
-      <div class="discount-actions"><button type="button" class="action muted" id="discount-demo-subs">예시 구독으로 매칭 체험</button><a class="action muted" href="add-product.html">구독 등록하기</a></div>
+      <div><div class="eyebrow">DISCOVER</div><h2 id="discount-list-heading">할인 혜택 찾아보기</h2><p id="discount-subscription-hint">등록한 구독과 공식 혜택을 비교하고 자격 조건을 확인합니다. 실제 적용 전 공식 안내를 다시 확인하세요.</p></div>
+      <div class="discount-actions"><button type="button" class="action muted" id="discount-demo-subs">예시 구독으로 검색 체험</button><a class="action muted" href="add-product.html">구독 등록하기</a></div>
     </div>
     <div class="discount-toolbar">
       <div class="discount-tabs" role="group" aria-label="할인 정보 필터">
@@ -81,7 +91,7 @@
     </form>
   </section>
 </main>
-      <footer class="site-footer"><span>구독노트 · 수업 프로젝트 Frontend MVP</span><span>Template based on <a href="https://www.tooplate.com/view/2108-dashboard" target="_blank" rel="noopener noreferrer">Tooplate 2108 Dashboard</a></span></footer>
+      <footer class="site-footer"><span>구독노트 · 공식 출처 기반 구독료 비교</span><span>Template based on <a href="https://www.tooplate.com/view/2108-dashboard" target="_blank" rel="noopener noreferrer">Tooplate 2108 Dashboard</a></span></footer>
     </div>
   </div>
   <div id="toast" class="toast-v2" role="status" aria-live="polite"></div>
@@ -91,6 +101,7 @@
   <script src="js/Chart.min.js"></script>
   <script src="js/api-config.js"></script>
   <script src="js/offer-matcher.js"></script>
+  <script src="js/verified-offers.js"></script>
   <script src="js/discounts.js"></script>
   <script src="js/visitor-tracker.js"></script>
 </body>

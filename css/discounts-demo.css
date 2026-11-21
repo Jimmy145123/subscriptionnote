@@ -20,3 +20,19 @@
 .discount-kpi-summary,.discount-kpi-unmatched{grid-column:1/-1;font-size:12px;color:#617c9c;line-height:1.7;margin:0;padding:0 5px}
 .discount-kpi-unmatched{color:#8b6b44}
 @media(max-width:780px){.discount-personalized{grid-template-columns:1fr}.discount-kpi-summary,.discount-kpi-unmatched{grid-column:1}}
+
+/* Verified offer eligibility (2026-11-21) */
+.discount-profile{margin:20px 0 24px;padding:24px;border-radius:18px;background:#fff;border:1px solid #e2e8f0}
+.discount-profile h2{font-size:20px;font-weight:700;margin:4px 0 7px;color:#15223b}
+.discount-profile-intro p,.discount-profile-note{color:#586782;font-size:13px;line-height:1.6;margin:0}
+.discount-profile-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:18px}
+.discount-profile-grid label{display:flex;flex-direction:column;font-size:13px;font-weight:600;color:#25344b;gap:8px}
+.discount-profile-grid select{border:1px solid #ced6e4;border-radius:9px;padding:10px 9px;min-width:0;background:#fff;color:#27334b}
+.discount-profile-note{margin-top:12px}
+.discount-feature-warning{color:#8e4e0e;background:#fff8ec;border:1px solid #f9e6c6;border-radius:8px;font-size:12px;margin:9px 0;padding:8px 10px}
+.discount-savings{color:#156647;font-weight:700;font-size:13px;margin:9px 0}
+.discount-tag.elig-not-qualified{background:#f3f3f3;color:#71717a}
+.discount-tag.elig-possible{background:#e0f2e9;color:#10633f}
+.discount-tag.elig-unconfirmed{background:#fff5df;color:#7a500c}
+@media(max-width:900px){.discount-profile-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:540px){.discount-profile-grid{grid-template-columns:1fr}}
