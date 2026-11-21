@@ -34,6 +34,14 @@
 
 자세한 화면별 동작 조건은 [알림 통합 구현 안내](docs/REMINDER_ONE_SCREEN.md)를 참고하세요.
 
+### 일반 Chrome에서도 작동하도록 API 연결 개선
+
+Google 계정 다중 로그인 문제를 피하도록 **Netlify Functions 동일 도메인 프록시**를 사용합니다.
+Apps Script `/exec` 주소는 Netlify의 `SUBSCRIPTION_API_URL` 환경변수에 등록하고, 브라우저는
+`/.netlify/functions/subscription-api`로 접근합니다. API가 미설정이면 기존 로컬 시연 모드가 유지됩니다.
+**개인정보 보호나 사용자 인증이 자동으로 해결되는 기능은 아닙니다.**
+재현 방법 및 기능 점검은 [Chrome/Netlify API 연결](docs/CHROME_API_CONNECTION.md)을 참고하세요.
+
 ### 실제 Google Sheets 연결 확인 (배포 검증)
 
 - 배포된 Google Apps Script의 `/exec` URL을 Netlify 환경변수 `SUBSCRIPTION_API_URL`에 입력해야 클라우드 DB의 구독/할인을 실제로 읽고 씁니다.
@@ -74,6 +82,7 @@ cd subscriptionnote
 node --version
 node tests/offer-matcher.test.cjs
 node tests/deploy.test.cjs
+node tests/proxy-api.test.cjs
 node tests/offer-health.test.cjs
 python3 tests/source-monitor.test.py
 node scripts/build-site.cjs
@@ -153,7 +162,7 @@ Google Apps Script **프로젝트 설정 → 스크립트 속성**에 `SUB_NOTE_
 - 수업용 프로토타입이며 **실제 계정 로그인/인증을 구현하지 않았습니다.** 브라우저의 `ownerKey`는 인증이 아니고, 현재 JSONP GET API는 정식 상용 서비스에 적합하지 않습니다. 실제 이메일/구독정보 등 민감한 데이터를 저장하지 마세요.
 - GitHub에는 원본 학생 DB의 개인정보, 발신자 비밀정보, 임시 토큰을 올리지 않습니다. `js/api-config.js`, `dist/`, `.env`는 Git에서 제외했습니다.
 - 기존 가상 할인 3건은 새 테스트 DB 초기화 시 사용되지 않으며, 운영 Sheet에서는 `archived_demo`로 보류되어 있습니다. `approved` 혜택도 이용 전에 공식 조건을 재확인해야 합니다.
-- `SUBSCRIPTION_API_URL`은 브라우저에 공개됩니다. Google Apps Script 웹 앱 URL을 비밀키로 생각하지 마세요.
+- `SUBSCRIPTION_API_URL`은 Netlify Functions에서 사용됩니다. 브라우저에는 동일 도메인 API 경로만 공개되지만, 원본 Google Apps Script 웹 앱 자체는 여전히 공개 엔드포인트입니다. 웹 앱 URL을 인증 수단으로 생각하지 마세요.
 - 실제 사용자 반응은 선택사항입니다. 수집했다면 참여자 수·날짜·실행 과제·관찰 결과를 기록하고, 수집하지 않았다면 데이터를 꾸미지 않습니다.
 - 기존 운영 Netlify와 GitHub 소스 버전이 동일한지는 검증되지 않았습니다. **기존 운영 사이트를 무검토로 덮어쓰지 말고 별도의 테스트 Netlify 사이트에서 이 저장소를 먼저 배포하세요.**
 
@@ -169,6 +178,7 @@ js/discounts.js              할인 목록·매칭·제보 UI
 backend/Code.gs              Apps Script (구독·방문·알림·할인 API)
 backend/TA_SETUP.gs          새 테스트 Google Sheets DB 준비
 scripts/build-site.cjs       dist 정적 프론트엔드 빌드/API 설정 생성
+netlify/functions/subscription-api.mjs  Google 로그인 세션과 분리된 Netlify API 브리지
 scripts/check-build.cjs      배포 리소스 검사
 netlify.toml                  Netlify 설정
 .github/workflows/build-check.yml    push 시 자동 빌드·테스트

@@ -15,7 +15,9 @@ assert.equal(fs.existsSync(path.join(root,'dist/js/offer-matcher.js')),true);
 assert.equal(fs.existsSync(path.join(root,'dist/js/offer-health.js')),true);
 assert.equal(fs.existsSync(path.join(root,'dist/data/source-monitor.json')),true);
 build({SUBSCRIPTION_API_URL:testUrl});
-assert.ok(fs.readFileSync(path.join(root,'dist/js/api-config.js'),'utf8').includes(testUrl));
+assert.ok(fs.readFileSync(path.join(root,'dist/js/api-config.js'),'utf8').includes('/.netlify/functions/subscription-api'));
+assert.ok(!fs.readFileSync(path.join(root,'dist/js/api-config.js'),'utf8').includes(testUrl));
+assert.equal(fs.existsSync(path.join(root,'netlify/functions/subscription-api.mjs')),true);
 assert.equal(fs.existsSync(path.join(root,'dist/README.md')),false);
 // Leave a local preview dist in a safe, no-backend state after tests.
 build({SUBSCRIPTION_API_URL:''});

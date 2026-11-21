@@ -31,7 +31,11 @@ if (url && !/^https:\/\/script\.google\.com\/macros\/s\/[a-zA-Z0-9_-]+\/exec$/.t
 }
 // This endpoint is referenced by browser JavaScript and is therefore public by design.
 // Do not use this mechanism for private secrets or Google account credentials.
-const config = 'window.SUBSCRIPTION_API_URL = ' + JSON.stringify(url) + ';\n';
+// With Netlify enabled, browsers always use a first-party function.
+// The function reads the real Apps Script URL on the server. This avoids Google
+// multi-account redirects affecting direct browser JSONP requests.
+const publicEndpoint = url ? '/.netlify/functions/subscription-api' : '';
+const config = 'window.SUBSCRIPTION_API_URL = ' + JSON.stringify(publicEndpoint) + ';\n';
 fs.writeFileSync(path.join(out, 'js', 'api-config.js'), config, 'utf8');
 console.log('Site built into dist/');
 console.log(url ? 'Backend URL configured (public client endpoint).' : 'No backend URL: local browser-only subscription CRUD + demo discount matching. Email/report and Sheets persistence require backend.');
