@@ -1,0 +1,17 @@
+'use strict';
+const assert = require('node:assert/strict');
+const Health = require('../js/offer-health.js');
+const offer = {id:'o1',status:'approved',isDemo:false,verifiedAt:'2026-11-21',validUntil:'',sourceUrl:'https://www.spotify.com/kr-ko/premium/'};
+const checked = {schemaVersion:1,sources:{[offer.sourceUrl]:{state:'ok'}}};
+assert.equal(Health.evaluate(offer,checked,'2026-11-21'),'ok');
+assert.equal(Health.evaluate(offer,checked,'2026-12-21'),'ok');
+assert.equal(Health.evaluate(offer,checked,'2026-12-22'),'stale');
+assert.equal(Health.evaluate({...offer,verifiedAt:'not-a-date'},checked,'2026-11-21'),'not_verified');
+assert.equal(Health.evaluate({...offer,verifiedAt:'2026-11-22'},checked,'2026-11-21'),'not_verified');
+assert.equal(Health.evaluate({...offer,validUntil:'2026-11-20'},checked,'2026-11-21'),'expired');
+assert.equal(Health.evaluate({...offer,status:'needs_review'},checked,'2026-11-21'),'not_approved');
+assert.equal(Health.evaluate({...offer,isDemo:true},checked,'2026-11-21'),'not_approved');
+assert.equal(Health.evaluate(offer,{sources:{[offer.sourceUrl]:{state:'needs_review'}}},'2026-11-21'),'source_changed');
+assert.equal(Health.evaluate(offer,{sources:{[offer.sourceUrl]:{state:'unreachable'}}},'2026-11-21'),'source_changed');
+assert.equal(Health.filter([offer,{...offer,id:'o2',status:'needs_review'}],checked,'2026-11-21').length,1);
+console.log('PASS: 30-day freshness, expired/invalid dates, page change, repeated access failure, and approved-only display.');

@@ -13,7 +13,8 @@ node_modules/
 *.bak
 *.zip
 private/
-data/
+data/*
+!data/source-monitor.json
 backups/
 .tmp/
 .cache/

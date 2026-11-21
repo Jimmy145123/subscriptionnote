@@ -1172,6 +1172,14 @@ function snDiscountRoute_(p, db) {
             var demo = status === 'demo';
             if (!demo && (!snDiscountHttps_(url) || !/^\d{4}-\d{2}-\d{2}$/.test(verified))) return;
             if (!demo && until && until < today) return;
+            // Backend guard: even a valid official-source URL is insufficient
+            // if the verification date is older than 30 days.
+            if (!demo) {
+                var verifiedMs = Date.parse(verified + 'T00:00:00Z');
+                var todayMs = Date.parse(today + 'T00:00:00Z');
+                if (!isFinite(verifiedMs) || verifiedMs > todayMs ||
+                    (todayMs - verifiedMs) > 30 * 86400000) return;
+            }
             var title = String(r[2] || '').trim();
             var serviceName = String(r[1] || '').trim();
             if (!title || !serviceName) return;

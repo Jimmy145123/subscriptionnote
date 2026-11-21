@@ -18,7 +18,7 @@
 
 - **결제 2일 전 이메일 알림 설정은 구독 등록·수정 폼 안에 통합**되어 있습니다. 기존에 이메일을 인증했다면 다른 구독에서는 재인증 없이 같은 주소를 재사용합니다. 이메일 발송은 Apps Script 일일 트리거를 이용하는 서버 연결 선택 기능입니다. 트리거/메일 별칭이 설정되지 않으면 실제 발송되지 않습니다.
 - 사용자 의견 제출 및 할인 제보는 Core의 보조 기능입니다.
-- **가상 할인 3건(멜론·유튜브 프리미엄·ChatGPT)은 시연용 가짜 데이터**입니다. 실제 프로모션이나 절감액으로 주장하지 않습니다. 서비스명 매칭은 규칙 기반이며 AI 추천이나 요금제 최적화가 아닙니다. 실제 할인을 적용할 수 있다는 보장도 없습니다.
+- **현재 Core 2에는 공식 출처를 확인한 혜택 스냅샷과 검토 보류 데이터가 포함되어 있습니다. 30일 경과 혜택은 공개되지 않습니다. 예전 가상 예시는 배포 코드에서 승인 데이터로 취급하지 않습니다.** 서비스명 매칭은 규칙 기반이며 AI 추천이나 요금제 최적화가 아닙니다. 실제 할인을 적용할 수 있다는 보장도 없습니다.
 
 ### 결제 이메일 알림 — 등록 화면에 통합
 
@@ -33,6 +33,14 @@
 - 구독별 체크박스는 `subscriptions.reminder`, 인증된 공통 수신 주소는 `reminder_settings`에 저장합니다. 별도의 `알림 설정` 사이드바 메뉴는 없으며 예전 `accounts.html` 링크는 구독 등록 화면으로 이동합니다.
 
 자세한 화면별 동작 조건은 [알림 통합 구현 안내](docs/REMINDER_ONE_SCREEN.md)를 참고하세요.
+
+### 공식 할인 데이터 자동 점검 (Core 2 보조 기능)
+
+- 승인된 공식 할인 목록을 매일 GitHub Actions가 확인하여 웹페이지 본문 변경을 감지합니다.
+- 마지막 수동 검증일로부터 **30일 경과**, 안내 종료일 경과 또는 소스 변경/반복 오류 시 공개 추천에서 자동 제외합니다.
+- 감지 결과는 `data/source-monitor.json`에 기록되며, 문제 발생 시 GitHub Issue가 생성됩니다.
+- 실제 요금·조건은 **자동 갱신하지 않습니다**. 관리자가 공식 페이지를 수동 확인한 후 재승인해야 합니다.
+- 자세한 설정·재검토 절차: [공식 출처 자동 점검](docs/SOURCE_MONITORING.md)
 
 ## 2. 조교님 빠른 배포 (별도 Google 계정 불필요)
 
@@ -59,6 +67,8 @@ cd subscriptionnote
 node --version
 node tests/offer-matcher.test.cjs
 node tests/deploy.test.cjs
+node tests/offer-health.test.cjs
+python3 tests/source-monitor.test.py
 node scripts/build-site.cjs
 node scripts/check-build.cjs
 python3 -m http.server 8000 --directory dist
@@ -84,11 +94,11 @@ python3 -m http.server 8000 --directory dist
 2. 기본 `Code.gs`를 저장소의 **`backend/Code.gs` 전체 내용으로 교체**합니다. *새 프로젝트에서만 허용; 기존에 사용 중인 운영 코드에는 덮어쓰지 마세요.*
 3. Apps Script 왼쪽 **파일 옆 `+` → 스크립트**에서 `TA_SETUP`을 만들고 **`backend/TA_SETUP.gs`** 전체를 붙여넣습니다.
 4. 함수 선택 메뉴에서 **`setupNewTaDemoWorkbook` 실행 → 승인**합니다. 실행 로그의 `DEMO SPREADSHEET` URL에서 새로운 Google Sheets가 생성됐는지 확인합니다. 해당 함수는 기존 연결(`SUB_NOTE_SHEET_URL`)이 있으면 작동을 거부하므로 원본 DB를 덮어쓰지 않습니다.
-5. Sheets에 `subscriptions`, `visitors`, `reminder_settings`, `reminder_log`, `tab_final`, `discount_offers`, `discount_reports`가 존재하는지 확인합니다. `discount_offers`에는 **가상 3건**이 들어 있습니다.
+5. Sheets에 `subscriptions`, `visitors`, `reminder_settings`, `reminder_log`, `tab_final`, `discount_offers`, `discount_reports`가 존재하는지 확인합니다. `discount_offers`에는 **공식 출처 스냅샷 승인 항목 13건**이 등록됩니다. 재검토가 필요한 자료는 추천에 표시되지 않습니다.
 6. Apps Script **배포 → 새 배포 → 웹 앱**을 선택하고, **실행 사용자 `나`, 접근 권한 `모든 사용자`(가능한 계정에서)**로 설정해 배포합니다. Google 조직 정책상 `모든 사용자`가 불가능하면 브라우저 연결이 제한됩니다.
 7. 배포한 `/exec` 주소를 브라우저에서 확인합니다.
    - `<YOUR_EXEC_URL>?action=ping` → `success:true`, `version:subscription-v1`
-   - `<YOUR_EXEC_URL>?action=read&table=discount_offers` → `success:true`, `data`에 가상 혜택 3건
+   - `<YOUR_EXEC_URL>?action=read&table=discount_offers` → `success:true`, `data`에 30일 이내 재확인된 공식 혜택(현재 스냅샷 13건, 기한 경과 시 0건 가능)
 8. Netlify에서 **Project configuration → Environment variables**에 아래 값을 등록하고 **새 배포를 실행**합니다. 이 URL은 클라이언트에 공개되므로 비밀번호·토큰이 아닙니다.
 
    | Key | Value |
@@ -115,7 +125,7 @@ Google Apps Script **프로젝트 설정 → 스크립트 속성**에 `SUB_NOTE_
 | 첫 화면·할인 페이지 열기 | 정상 | 정상 |
 | 구독 등록·수정·삭제 | 해당 브라우저에 저장 | `subscriptions` 시트에 저장 |
 | 월 환산 비용 및 결제일 계산 | 정상 | 정상 |
-| 서비스명과 할인 혜택 매칭 | 로컬 가상 혜택 3건과 비교 | 시트의 승인/가상 혜택과 비교 |
+| 서비스명과 할인 혜택 매칭 | 공식 스냅샷 중 최근 30일 검증된 항목 | 시트의 최근 30일 검증된 승인 항목 |
 | 할인 제보·의견 제출 | 비활성 | 시트에 저장 |
 | 이메일 인증·자동 발송 | 비활성 | 별칭·트리거 설정 후 이용 |
 

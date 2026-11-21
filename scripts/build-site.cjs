@@ -8,7 +8,7 @@ const html = [
   'index.html', 'products.html', 'add-product.html', 'edit-product.html',
   'accounts.html', 'discounts.html', 'feedback.html', 'login.html'
 ];
-const dirs = ['css', 'js', 'img', 'jquery-ui-datepicker'];
+const dirs = ['css', 'js', 'img', 'jquery-ui-datepicker', 'data'];
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out, { recursive: true });
 for (const file of html) {

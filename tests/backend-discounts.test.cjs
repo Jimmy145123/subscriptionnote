@@ -5,12 +5,14 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const backend = fs.readFileSync(require('node:path').resolve(__dirname,'../backend/Code.gs'),'utf8');
 const offerCols=['id','serviceName','title','benefit','conditions','sourceUrl','validUntil','verifiedAt','status'];
+const today = new Date().toISOString().slice(0,10);
 const offerRows=[
  ['demo-melon','멜론','가상 혜택','가상 내용','','','','','demo'],
- ['verified-netflix','넷플릭스','공식 출처 확인','할인 조건 확인','','https://example.com/info','2099-12-31','2026-11-01','approved'],
- ['not-approved','비공개','초안','내용','','https://example.com','2099-12-31','2026-11-01','pending'],
- ['expired','스포티파이','만료됨','내용','','https://example.com','2000-01-01','2026-11-01','approved'],
- ['missing-url','티빙','출처 누락','내용','','','2099-12-31','2026-11-01','approved']
+ ['verified-netflix','넷플릭스','공식 출처 확인','할인 조건 확인','','https://example.com/info','2099-12-31',today,'approved'],
+ ['not-approved','비공개','초안','내용','','https://example.com','2099-12-31',today,'pending'],
+ ['expired','스포티파이','만료됨','내용','','https://example.com','2000-01-01',today,'approved'],
+ ['missing-url','티빙','출처 누락','내용','','','2099-12-31',today,'approved'],
+ ['stale','Spotify','지난 검증일','내용','','https://example.com','2099-12-31','2020-01-01','approved']
 ];
 function sampleSheet(cols,rows) {
   const all=[cols,...rows];

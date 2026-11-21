@@ -25,6 +25,8 @@ jobs:
           node tests/backend-discounts.test.cjs
           node tests/reminder-inline.test.cjs
           node tests/deploy.test.cjs
+          node tests/offer-health.test.cjs
+          python3 tests/source-monitor.test.py
       - name: Build static site
         run: node scripts/build-site.cjs
       - name: Validate static assets

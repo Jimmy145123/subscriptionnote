@@ -1,0 +1,49 @@
+name: Check official discount sources
+
+on:
+  schedule:
+    - cron: '17 0 * * *'  # Daily 09:17 Asia/Seoul (UTC)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: official-source-monitor
+  cancel-in-progress: false
+
+jobs:
+  check-sources:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run official-page monitor
+        run: python3 scripts/monitor-official-sources.py
+      - name: Commit monitor state (if changed)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/source-monitor.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: check official discount sources [skip ci]"
+            git push
+          fi
+      - name: Create a review issue for changed or unavailable sources
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          python3 scripts/source-monitor-review.py > /tmp/source-review.txt
+          if [ -s /tmp/source-review.txt ]; then
+            if [ "$(gh issue list --state open --search 'in:title Official discount source review' --json number --jq 'length')" = "0" ]; then
+              gh issue create --title "Official discount source review required" --body-file /tmp/source-review.txt
+            else
+              echo "An open source-review issue already exists. Check the latest monitor file."
+            fi
+          fi

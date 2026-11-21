@@ -12,6 +12,8 @@ assert.match(fs.readFileSync(path.join(root, 'dist/js/api-config.js'),'utf8'), /
 execFileSync(process.execPath,['scripts/check-build.cjs'],{cwd:root,stdio:'pipe'});
 assert.equal(fs.existsSync(path.join(root,'dist/backend/Code.gs')),false);
 assert.equal(fs.existsSync(path.join(root,'dist/js/offer-matcher.js')),true);
+assert.equal(fs.existsSync(path.join(root,'dist/js/offer-health.js')),true);
+assert.equal(fs.existsSync(path.join(root,'dist/data/source-monitor.json')),true);
 build({SUBSCRIPTION_API_URL:testUrl});
 assert.ok(fs.readFileSync(path.join(root,'dist/js/api-config.js'),'utf8').includes(testUrl));
 assert.equal(fs.existsSync(path.join(root,'dist/README.md')),false);

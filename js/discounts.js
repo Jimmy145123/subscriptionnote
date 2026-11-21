@@ -5,14 +5,16 @@
 
   const API_URL = window.SUBSCRIPTION_API_URL || '';
   const Matcher = window.SubscriptionNoteMatching;
+  const Health = window.SubscriptionNoteOfferHealth;
   const OWNER_STORAGE_KEY = 'subscription-notebook-owner-v1';
   const OLD_LOCAL_KEY = 'subscription-notebook-v1';
   // These are manually verified snapshots from official Korean provider pages.
   // They are not real-time APIs, and their validity must be rechecked.
-  const OFFICIAL_OFFERS = Array.isArray(window.SubscriptionNoteOfficialOffers)
-    ? window.SubscriptionNoteOfficialOffers.filter(o => o.status === 'approved' && !o.isDemo && (!o.validUntil || o.validUntil >= new Date().toISOString().slice(0,10)))
-    : [];
-  const OFFICIAL_BY_ID = Object.fromEntries(OFFICIAL_OFFERS.map(o => [o.id,o]));
+  const OFFICIAL_ALL = Array.isArray(window.SubscriptionNoteOfficialOffers)
+    ? window.SubscriptionNoteOfficialOffers : [];
+  const OFFICIAL_BY_ID = Object.fromEntries(OFFICIAL_ALL.map(o => [o.id,o]));
+  let sourceMonitor = null;
+  const OFFICIAL_OFFERS = Health.filter(OFFICIAL_ALL, sourceMonitor);
   const PROFILE_KEY = 'subscription-note-discount-conditions-v1';
   let eligibility = {student:'unknown',naverPlus:'unknown',uplusVIP:'unknown',newCustomer:'unknown'};
   const DEMO_SUBSCRIPTIONS = [{name:'Spotify'}, {name:'넷플릭스'}, {name:'유튜브 프리미엄'}];
@@ -179,7 +181,20 @@
       return Array.isArray(list) ? list.filter(x => x && x.name && x.source === 'user') : [];
     } catch (e) { return []; }
   }
+  async function readSourceMonitor() {
+    try {
+      const response = await fetch('data/source-monitor.json?ts=' + Date.now(), {cache:'no-store'});
+      if (!response.ok) return null;
+      const parsed = await response.json();
+      return parsed && parsed.schemaVersion === 1 && parsed.sources && typeof parsed.sources === 'object' ? parsed : null;
+    } catch (error) { return null; }
+  }
+  function selectedOffers(data) {
+    return Health.filter(data, sourceMonitor);
+  }
   async function load() {
+    sourceMonitor = await readSourceMonitor();
+    state.offers = selectedOffers(OFFICIAL_ALL);
     state.subscriptions = previewSubscriptions();
     render();
     try {
@@ -196,12 +211,14 @@
     ]);
     if (results[0].status === 'fulfilled' && Array.isArray(results[0].value.data)) {
       state.live = true;
-      state.offers = results[0].value.data.map(o => Object.assign({}, OFFICIAL_BY_ID[o.id] || {}, o)).filter(o=>!o.isDemo);
+      state.offers = selectedOffers(results[0].value.data.map(o => Object.assign(
+        {}, OFFICIAL_BY_ID[o.id] || {}, o, {status: o.status || (OFFICIAL_BY_ID[o.id] || {}).status || 'approved'}
+      )));
       setConnection('Google Sheets 공식 혜택 연동', true);
-      setNotice('공식 출처와 확인일이 등록된 혜택입니다. 이 정보는 실시간 가격 데이터가 아닙니다. 적용 전 공식 안내를 다시 확인해 주세요.', false);
+      setNotice('공식 출처가 등록된 혜택 중 최근 30일 이내 검증·유효기간·자동 변경 감지 조건을 통과한 항목만 표시합니다. 신청 전 공식 조건을 재확인하세요.', false);
     } else {
       setConnection('공식 출처 수동 확인 목록', false);
-      setNotice('실제 공식 페이지를 2026-11-21에 수동 확인한 스냅샷입니다. 자동 갱신되는 정보는 아니며, 신청 전 공식 페이지의 요금과 조건을 다시 확인하세요.', true);
+      setNotice('수동 검증한 공식 출처 목록입니다. 확인일이 30일을 넘거나 공식 페이지 변경이 감지된 항목은 자동 제외합니다. 데이터는 실시간 가격 API가 아닙니다.', true);
     }
     if (results[1].status === 'fulfilled' && Array.isArray(results[1].value.data) && !state.simulated) {
       state.subscriptions = results[1].value.data;

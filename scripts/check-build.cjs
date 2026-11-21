@@ -18,6 +18,7 @@ for (const page of pages) {
   }
 }
 if (!fileExists('js/api-config.js')) missing.push('js/api-config.js');
+if (!fileExists('data/source-monitor.json')) missing.push('data/source-monitor.json');
 if (missing.length) {
   console.error('Build verification failed:\n' + missing.map(x=>' - '+x).join('\n'));
   process.exitCode = 1;
