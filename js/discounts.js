@@ -192,8 +192,29 @@
   function selectedOffers(data) {
     return Health.filter(data, sourceMonitor);
   }
+  function setMonitorStatus() {
+    const element = el('discount-monitor-status');
+    if (!element) return;
+    const info = Health.monitorSummary(sourceMonitor);
+    let message;
+    if (info.kind === 'missing') {
+      message = '공식 출처 자동 점검 결과를 불러오지 못했습니다. 30일 내 수동 검증 데이터만 표시하지만, 최근 공식 페이지 변경 여부는 확인할 수 없습니다.';
+    } else if (info.kind === 'uninitialized') {
+      message = '공식 출처 점검을 아직 실행하지 않았습니다. GitHub Actions에서 최초 점검을 실행해 주세요.';
+    } else {
+      message = '공식 출처 자동 점검: ' + info.checkedAt + ' · URL ' + info.total + '개 · 변경 재검토 ' +
+        info.changed + '개 · 접근불가 ' + info.unreachable + '개';
+      if (info.retrying) message += ' · 일시 접근 실패 ' + info.retrying + '개(3회 연속 실패 전까지 차단하지 않음)';
+      if (info.kind === 'old') message += ' · 점검 결과가 7일 이상 갱신되지 않았습니다';
+      message += '. 이 점검은 할인 가격과 가입 자격을 인증하지 않습니다.';
+    }
+    element.textContent = message;
+    element.classList.toggle('warn', info.kind !== 'ok' || info.changed > 0 || info.unreachable > 0 || info.retrying > 0);
+  }
+
   async function load() {
     sourceMonitor = await readSourceMonitor();
+    setMonitorStatus();
     state.offers = selectedOffers(OFFICIAL_ALL);
     state.subscriptions = previewSubscriptions();
     render();

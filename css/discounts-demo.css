@@ -36,3 +36,7 @@
 .discount-tag.elig-unconfirmed{background:#fff5df;color:#7a500c}
 @media(max-width:900px){.discount-profile-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:540px){.discount-profile-grid{grid-template-columns:1fr}}
+
+/* Public monitor health: an automated page check is not price verification. */
+.discount-monitor-status{font-size:12px;color:#566985;background:#f7f9fd;border:1px solid #e2e9f4;border-radius:10px;padding:11px 15px;margin:-10px 0 21px;line-height:1.8}
+.discount-monitor-status.warn{color:#78521c;background:#fff9ec;border-color:#f1e1bf}

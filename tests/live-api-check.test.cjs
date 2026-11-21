@@ -1,0 +1,10 @@
+const assert=require('node:assert/strict');
+const {parsePayload,validateUrl}=require('../scripts/check-live-api.cjs');
+const URL='https://script.google.com/macros/s/AKfycbxTEST123/exec';
+assert.equal(validateUrl(URL),URL);
+assert.throws(()=>validateUrl('http://localhost/exec'));
+assert.throws(()=>validateUrl('https://example.com/exec'));
+assert.deepEqual(parsePayload('{"success":true,"data":[]}', 'sn_api_check'),{success:true,data:[]});
+assert.deepEqual(parsePayload('sn_api_check({"success":true,"data":[]});','sn_api_check'),{success:true,data:[]});
+assert.throws(()=>parsePayload('evil({"success":true});','sn_api_check'));
+console.log('PASS: read-only Apps Script URL and JSON/JSONP check parser.');

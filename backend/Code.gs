@@ -1188,7 +1188,8 @@ function snDiscountRoute_(p, db) {
                 title: title.slice(0, 100), benefit: String(r[3] || '').slice(0, 200),
                 conditions: String(r[4] || '').slice(0, 500),
                 sourceUrl: demo ? '' : url, validUntil: until,
-                verifiedAt: demo ? '' : verified, isDemo: demo
+                verifiedAt: demo ? '' : verified, isDemo: demo,
+                status: demo ? 'demo' : 'approved'
             });
         });
         return {success: true, data: data, demoCount: data.filter(function (x) {return x.isDemo;}).length};

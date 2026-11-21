@@ -32,5 +32,25 @@
   function filter(offers, monitor, today) {
     return (Array.isArray(offers) ? offers : []).filter(o => evaluate(o, monitor, today) === 'ok');
   }
-  return {MAX_VERIFICATION_AGE_DAYS, evaluate, filter};
+  function monitorSummary(monitor, today) {
+    const nowText = typeof today === 'string' ? today :
+      new Intl.DateTimeFormat('sv-SE', {timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+    const now = parseDay(nowText);
+    if (!monitor || monitor.schemaVersion !== 1 || !monitor.sources ||
+        typeof monitor.sources !== 'object' || Array.isArray(monitor.sources)) {
+      return {kind:'missing',total:0,changed:0,unreachable:0,retrying:0,checkedAt:''};
+    }
+    const entries = Object.values(monitor.sources);
+    const checked = parseDay(monitor.checkedAt);
+    const aged = !Number.isFinite(checked) || !Number.isFinite(now) || checked > now || now - checked > 7*86400000;
+    return {
+      kind: entries.length === 0 ? 'uninitialized' : aged ? 'old' : 'ok',
+      total: entries.length,
+      changed: entries.filter(x=>x && x.state === 'needs_review').length,
+      unreachable: entries.filter(x=>x && x.state === 'unreachable').length,
+      retrying: entries.filter(x=>x && x.state === 'ok' && Number(x.failures) > 0).length,
+      checkedAt: typeof monitor.checkedAt === 'string' ? monitor.checkedAt : ''
+    };
+  }
+  return {MAX_VERIFICATION_AGE_DAYS, evaluate, filter, monitorSummary};
 });

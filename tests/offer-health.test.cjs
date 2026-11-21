@@ -14,4 +14,11 @@ assert.equal(Health.evaluate({...offer,isDemo:true},checked,'2026-11-21'),'not_a
 assert.equal(Health.evaluate(offer,{sources:{[offer.sourceUrl]:{state:'needs_review'}}},'2026-11-21'),'source_changed');
 assert.equal(Health.evaluate(offer,{sources:{[offer.sourceUrl]:{state:'unreachable'}}},'2026-11-21'),'source_changed');
 assert.equal(Health.filter([offer,{...offer,id:'o2',status:'needs_review'}],checked,'2026-11-21').length,1);
+assert.equal(Health.monitorSummary(null,'2026-11-21').kind,'missing');
+assert.equal(Health.monitorSummary({schemaVersion:1,checkedAt:null,sources:{}},'2026-11-21').kind,'uninitialized');
+const monitor={schemaVersion:1,checkedAt:'2026-11-21',sources:{
+  a:{state:'ok',failures:0},b:{state:'ok',failures:1},c:{state:'needs_review',failures:0},d:{state:'unreachable',failures:3}
+}};
+assert.deepEqual(Health.monitorSummary(monitor,'2026-11-21'),{kind:'ok',total:4,changed:1,unreachable:1,retrying:1,checkedAt:'2026-11-21'});
+assert.equal(Health.monitorSummary(monitor,'2026-11-29').kind,'old');
 console.log('PASS: 30-day freshness, expired/invalid dates, page change, repeated access failure, and approved-only display.');

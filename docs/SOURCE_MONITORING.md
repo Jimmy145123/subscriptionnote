@@ -58,3 +58,7 @@ git push origin main
 - 공식 페이지가 변경되지 않아도 **실제 프로모션이 종료될 수 있으므로** 검증일을 자동 연장하지 않습니다.
 - Netlify 배포와 Google Sheets 연동은 별개입니다. `.gs` 코드를 수정했으면 Apps Script 웹 앱도 **새 버전으로 배포**해야 합니다.
 - 비공개 저장소의 GitHub Issues는 접근 권한이 있는 사람만 읽을 수 있습니다.
+
+## 모니터링 정보 표시 및 Google Sheets 연계
+
+할인 페이지는 점검일, 공식 URL 개수, 재검토 대상, 접근 실패 중인 사이트 수를 공개 상태로 보여 줍니다. 최초 실행이나 상태 파일 읽기 실패 시 점검하지 않았다고 알립니다. `needs_review`/`unreachable`인 URL은 정적 혜택과 Google Sheets API 혜택 모두 화면에서 제외됩니다. 시트의 `status`는 자동 변경하지 않습니다. 실제 DB 연결 방법은 [실서비스 Google Sheets 연결](LIVE_SHEETS_CONNECTION.md) 참고.
