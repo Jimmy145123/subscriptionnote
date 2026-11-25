@@ -22,6 +22,10 @@ jobs:
       - name: Test matching and deployment
         run: |
           node tests/offer-matcher.test.cjs
+          node tests/verified-offers.test.cjs
+          node tests/subscription-optimizer.test.cjs
+          node tests/backend-reminder.test.cjs
+          node tests/backend-reminder-auth.test.cjs
           node tests/backend-discounts.test.cjs
           node tests/reminder-inline.test.cjs
           node tests/live-api-check.test.cjs

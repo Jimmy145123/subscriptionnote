@@ -472,7 +472,7 @@ function validatedSubscription_(data, ownerKey) {
     var id = String(data.id || "");
     var name = String(data.name || "").trim();
     var category = String(data.category || "");
-    var amount = Number(data.amount);
+    var amount = (typeof data.amount === "number" || (typeof data.amount === "string" && data.amount.trim() !== "")) ? Number(data.amount) : NaN;
     var cycle = String(data.cycle || "");
     var date = String(data.nextDate || "");
     var reminder = String(data.reminder || "");
@@ -999,8 +999,14 @@ function scheduledDateForIndex_(baseParts,cycle,n) {
     return [year,month,Math.min(day,maxDay)].map(function(v,i){return i===0?String(v):('0'+v).slice(-2);}).join('-');
 }
 
+function validReminderDate_(iso) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return false;
+    var t=Date.parse(iso+'T00:00:00Z');
+    return isFinite(t) && new Date(t).toISOString().slice(0,10)===iso;
+}
+
 function nextOccurrenceOnOrAfter_(baseIso,cycle,targetIso) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(baseIso) || !/^\d{4}-\d{2}-\d{2}$/.test(targetIso) ||
+    if (!validReminderDate_(baseIso) || !validReminderDate_(targetIso) ||
         (cycle!=='monthly' && cycle!=='yearly')) return null;
     var b=baseIso.split('-').map(Number), t=targetIso.split('-').map(Number);
     var n=cycle==='yearly'?t[0]-b[0]:(t[0]-b[0])*12+t[1]-b[1];
@@ -1014,11 +1020,18 @@ function nextOccurrenceOnOrAfter_(baseIso,cycle,targetIso) {
 }
 
 function reminderMessageKey_(item,dueDate) {
+    // Retain the existing key format so prior production logs still deduplicate.
     return reminderHash_(String(item.id)+'|'+String(dueDate));
 }
 
-// NEVER expose this sender through doGet. Runs only by installed clock trigger/editor.
-function runDailyReminderChecks() {
+// NEVER expose these functions through doGet. Editor/clock trigger only.
+function runDailyReminderChecks() { return processDailyReminders_(false); }
+
+// Safe demonstration: same real data and eligibility logic, no writes or emails.
+// Logs only counts, not names, addresses, or owner keys.
+function previewDailyReminderChecks() { return processDailyReminders_(true); }
+
+function processDailyReminders_(dryRun) {
     var db=SpreadsheetApp.openByUrl(SUB_NOTE_SHEET_URL);
     var subs=db.getSheetByName('subscriptions');
     var settingsSheet=db.getSheetByName('reminder_settings');
@@ -1047,17 +1060,21 @@ function runDailyReminderChecks() {
                 sent[String(row[0])]=true;
             });
         }
-        var result={date:today,dueDate:dueDay,checked:0,sent:0,skipped:0,failed:0};
+        var result={date:today,dueDate:dueDay,dryRun:dryRun,checked:0,eligible:0,sent:0,skipped:0,failed:0,quotaBlocked:0,capBlocked:0};
+        var attempted=0;
         var rows=getAllSubscriptions_(subs);
         rows.forEach(function(s){
             result.checked++;
-            if(s.reminder!=='yes' || !owners[s.ownerKey]) {result.skipped++;return;}
+            if(!/^sub-[A-Za-z0-9-]{8,90}$/.test(s.id) || s.reminder!=='yes' || !owners[s.ownerKey]) {result.skipped++;return;}
             var due=nextOccurrenceOnOrAfter_(String(s.nextDate),s.cycle,dueDay);
             if(due!==dueDay){result.skipped++;return;}
             var key=reminderMessageKey_(s,due);
             if(sent[key]){result.skipped++;return;}
-            if(result.sent>=25){result.skipped++;Logger.log('한 번에 최대 25통만 발송');return;}
-            if(MailApp.getRemainingDailyQuota()<1){result.failed++;return;}
+            result.eligible++;
+            if(dryRun){sent[key]=true;return;}
+            if(attempted>=25){result.skipped++;result.capBlocked++;return;}
+            if(MailApp.getRemainingDailyQuota()<1){result.failed++;result.quotaBlocked++;return;}
+            attempted++;
             var amount=Number(s.amount);
             var amountText=isFinite(amount)?amount.toLocaleString('ko-KR'):'0';
             var name=String(s.name).replace(/[\r\n]/g,' ').slice(0,60);
@@ -1085,7 +1102,7 @@ function runDailyReminderChecks() {
                 Logger.log('메일 발송 실패: '+String(s.id)+' '+String(e));
             }
         });
-        SpreadsheetApp.flush();
+        if(!dryRun) SpreadsheetApp.flush();
         Logger.log(JSON.stringify(result));
         return result;
     } finally {lock.releaseLock();}

@@ -63,10 +63,26 @@
     <p class="discount-kpi-summary" id="discount-covered-summary">구독 정보를 확인하고 있습니다.</p>
     <p class="discount-kpi-unmatched" id="discount-unmatched-wrap" hidden>관련 혜택이 없는 서비스: <span id="discount-unmatched"></span></p>
   </section>
+  <section class="panel optimizer-panel" id="cost-optimizer" aria-labelledby="optimizer-heading">
+    <div class="eyebrow">COST OPTIMIZATION</div>
+    <h2 id="optimizer-heading">내 구독 조합 최적화</h2>
+    <p>현재 구독을 유지하는 경우와 공식 혜택으로 전환하는 경우를 함께 비교합니다. 필요한 기능을 직접 선택한 구독만 전환 후보에 포함합니다.</p>
+    <p id="optimizer-mode" class="optimizer-note" role="status"></p>
+    <button type="button" class="action muted" id="optimizer-demo" disabled>예시 구독으로 최적화 체험</button>
+    <div id="optimizer-profiles"></div>
+    <fieldset class="optimizer-checks"><legend>추가 적용 조건 (본인 확인)</legend>
+      <label><input type="checkbox" id="optimizer-student"> Spotify 학생 요금제의 재학·연령·인증·이용 기간 조건을 확인했습니다.</label>
+      <label><input type="checkbox" id="optimizer-annual"> 연간 선결제 및 해지·환불 조건을 수용하고 전환 가능함을 확인했습니다.</label>
+      <label><input type="checkbox" id="optimizer-naver"> 등록한 네이버플러스의 콘텐츠 1종을 선택/변경할 수 있으며, 다른 유지해야 할 혜택을 잃지 않고 기존 구독의 중복 결제를 해소할 수 있습니다.</label>
+    </fieldset>
+    <button type="button" class="action primary" id="optimizer-run" disabled>최소 비용 조합 계산</button>
+    <div id="optimizer-result" aria-live="polite"></div>
+    <p class="optimizer-note">등록된 구독과 승인된 요금제 스냅샷의 지원 범위에서만 계산합니다. 실제 가입 자격·결제 채널·전환 비용은 공식 안내를 확인하세요. Apple One 등 정확한 구성·가격이 미확인된 상품, 신규 가입 무료 체험 및 공유 요금제는 계산하지 않습니다. 결과는 자동 가입·해지하지 않습니다.</p>
+  </section>
   <section class="discount-finder" aria-labelledby="discount-list-heading">
     <div class="discount-finder-top">
       <div><div class="eyebrow">DISCOVER</div><h2 id="discount-list-heading">할인 혜택 찾아보기</h2><p id="discount-subscription-hint">등록한 구독과 공식 혜택을 비교하고 자격 조건을 확인합니다. 실제 적용 전 공식 안내를 다시 확인하세요.</p></div>
-      <div class="discount-actions"><button type="button" class="action muted" id="discount-demo-subs">예시 구독으로 검색 체험</button><a class="action muted" href="add-product.html">구독 등록하기</a></div>
+      <div class="discount-actions"><button type="button" class="action muted" id="discount-demo-subs" disabled>예시 구독으로 검색 체험</button><a class="action muted" href="add-product.html">구독 등록하기</a></div>
     </div>
     <div class="discount-toolbar">
       <div class="discount-tabs" role="group" aria-label="할인 정보 필터">
@@ -104,6 +120,7 @@
   <script src="js/offer-matcher.js"></script>
   <script src="js/verified-offers.js"></script>
   <script src="js/offer-health.js"></script>
+  <script src="js/subscription-optimizer.js"></script>
   <script src="js/discounts.js"></script>
   <script src="js/visitor-tracker.js"></script>
 </body>

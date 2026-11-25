@@ -20,6 +20,7 @@
   let reminderUi = null;
 
   function dateOnly(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+  function seoulToday() { return dateFromISO(new Intl.DateTimeFormat('sv-SE', {timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())); }
   function asISO(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function dateFromISO(s) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(s || '')) return null;
@@ -30,7 +31,7 @@
   function nextBill(s) {
     const base = dateFromISO(s.nextDate);
     if (!base) return null;
-    const today = dateOnly(new Date());
+    const today = seoulToday();
     const year = base.getFullYear(), month = base.getMonth(), day = base.getDate();
     let n = s.cycle === 'yearly'
       ? Math.max(0, today.getFullYear() - year)
@@ -44,7 +45,7 @@
     }
     return null;
   }
-  function diffDays(d) { return Math.round((dateOnly(d) - dateOnly(new Date())) / 86400000); }
+  function diffDays(d) { return Math.round((dateOnly(d) - seoulToday()) / 86400000); }
   function money(value) { return '₩' + KRW.format(Math.round(Number(value) || 0)); }
   function fmt(date) { return date ? (date.getMonth() + 1) + '월 ' + date.getDate() + '일' : '미정'; }
   function cycleLabel(s) { return s.cycle === 'yearly' ? '연간' : '월간'; }
@@ -186,7 +187,12 @@
     form.querySelector('#category').value = editing.category;
     form.querySelector('#amount').value = editing.amount;
     form.querySelector('#cycle').value = editing.cycle;
-    form.querySelector('#next-date').value = asISO(nextBill(editing) || dateFromISO(editing.nextDate));
+    const dateInput = form.querySelector('#next-date');
+    const displayed = nextBill(editing) || dateFromISO(editing.nextDate);
+    dateInput.value = displayed ? asISO(displayed) : '';
+    dateInput.dataset.originalAnchor = editing.nextDate;
+    dateInput.dataset.displayedDate = dateInput.value;
+    dateInput.dataset.originalCycle = editing.cycle;
     form.querySelector('#reminder').checked = editing.reminder === 'yes';
     form.querySelector('#memo').value = editing.memo || '';
   }
@@ -200,7 +206,7 @@
     const form = document.getElementById('subscription-form');
     if (!form) return;
     const id = isEdit ? new URLSearchParams(location.search).get('id') : null;
-    if (!isEdit) form.querySelector('#next-date').value = asISO(new Date());
+    if (!isEdit) form.querySelector('#next-date').value = asISO(seoulToday());
     if (isEdit) {
       const editing = state.find(s => s.id === id);
       if (!editing) { if (connected) {form.classList.add('hidden'); document.getElementById('edit-not-found').classList.remove('hidden');} return; }
@@ -212,9 +218,13 @@
       if (!connected && !LOCAL_DEMO) { formMessage('Google Sheets 연결에 실패했습니다. 서버 연결을 확인해 주세요.'); return; }
       const name = form.querySelector('#service-name').value.trim();
       const category = form.querySelector('#category').value;
-      const amount = Number(form.querySelector('#amount').value);
+      const rawAmount = form.querySelector('#amount').value;
+      const amount = rawAmount.trim() === '' ? NaN : Number(rawAmount);
       const cycle = form.querySelector('#cycle').value;
-      const nextDate = form.querySelector('#next-date').value;
+      const dateInput = form.querySelector('#next-date');
+      // Preserve a 31st/Feb 29 anchor when editing unrelated fields.
+      const nextDate = isEdit && dateInput.value === dateInput.dataset.displayedDate && cycle === dateInput.dataset.originalCycle
+        ? dateInput.dataset.originalAnchor : dateInput.value;
       const reminder = form.querySelector('#reminder').checked ? 'yes' : 'no';
       if (!LOCAL_DEMO && reminder === 'yes' && (!reminderUi || !reminderUi.isVerified())) {
         formMessage('결제 알림을 받으려면 아래에서 이메일 인증을 완료하거나 알림 체크를 해제해 주세요.');

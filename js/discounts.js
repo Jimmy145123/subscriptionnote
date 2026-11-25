@@ -17,9 +17,15 @@
   const OFFICIAL_OFFERS = Health.filter(OFFICIAL_ALL, sourceMonitor);
   const PROFILE_KEY = 'subscription-note-discount-conditions-v1';
   let eligibility = {student:'unknown',naverPlus:'unknown',uplusVIP:'unknown',newCustomer:'unknown'};
-  const DEMO_SUBSCRIPTIONS = [{name:'Spotify'}, {name:'넷플릭스'}, {name:'유튜브 프리미엄'}];
+  const DEMO_SUBSCRIPTIONS = [{id:'demo-spotify',name:'Spotify',amount:11990,cycle:'monthly'}, {id:'demo-netflix',name:'넷플릭스',amount:13500,cycle:'monthly'}, {id:'demo-naver',name:'네이버플러스',amount:4900,cycle:'monthly'}];
   const state = {offers:OFFICIAL_OFFERS.slice(), subscriptions:[], view:'all', search:'', live:false, simulated:false};
   let ownerKey = '';
+  const Optimizer = window.SubscriptionNoteOptimizer;
+  let optimizerSignature = '';
+  let subscriptionsReady = false;
+  let offerDataReady = false;
+  let initialized = false;
+  let subscriptionReadGeneration = 0;
 
   function el(id) { return document.getElementById(id); }
   function escapeHTML(input) {
@@ -139,7 +145,45 @@
       (external ? '<a href="' + escapeHTML(external) + '" target="_blank" rel="noopener noreferrer">공식 출처 확인 <i class="fas fa-external-link-alt"></i></a>' : '<span>출처 확인 불가</span>') +
       '</div></article>';
   }
+  function won(n) { return new Intl.NumberFormat('ko-KR').format(Math.round(n))+'원'; }
+  function resetOptimizerResult() {el('optimizer-result').textContent='조건을 확인한 뒤 계산 버튼을 눌러 주세요.';}
+  function renderOptimizer() {
+    const signature=JSON.stringify([state.simulated,state.subscriptions.map(s=>[s.id,s.name,s.amount,s.cycle])]);
+    if(signature!==optimizerSignature){
+      optimizerSignature=signature;
+      el('optimizer-profiles').innerHTML=state.subscriptions.map((s,i)=>{
+        const choices=Optimizer.profiles(s.name);
+        const annual=Optimizer.annualCost(s);
+        return '<label class="optimizer-row"><span>'+escapeHTML(s.name)+'<small>'+(annual===null?'결제액 확인 필요':'월 환산 '+won(annual/12))+'</small></span><select data-optimizer-row="'+i+'" aria-label="'+escapeHTML(s.name)+' 필수 기능"><option value="keep">현재 요금제 유지 (변경하지 않음)</option>'+choices.map(c=>'<option value="'+escapeHTML(c[0])+'">'+escapeHTML(c[1])+'</option>').join('')+'</select></label>';
+      }).join('');
+      ['student','annual','naver'].forEach(k=>el('optimizer-'+k).checked=false);
+    }
+    el('optimizer-mode').textContent=state.simulated?'예시 구독 모드 · 실제 구독 정보는 변경되지 않습니다.':subscriptionsReady?(offerDataReady?'내 구독 데이터 기준':'공식 혜택 DB 연결 실패 · 실제 구독 최적화 제한'):'구독 목록 확인 중 또는 연결 실패 · 결과 계산을 제한합니다.';
+    el('optimizer-demo').disabled = !initialized;
+    el('discount-demo-subs').disabled = !initialized;
+    el('optimizer-run').disabled=!initialized||(!state.simulated&&!subscriptionsReady)||(!offerDataReady&&!state.simulated)||!state.subscriptions.length;
+    el('optimizer-demo').textContent=state.simulated?'예시 체험 종료':'예시 구독으로 최적화 체험';
+    resetOptimizerResult();
+  }
+  function runOptimizer(){
+    if(el('optimizer-run').disabled)return;
+    const modes={};document.querySelectorAll('[data-optimizer-row]').forEach(x=>modes[x.dataset.optimizerRow]=x.value);
+    // Only curated metadata that still matches the displayed approved snapshot is used.
+    // A server edit must be reviewed and synchronized before it becomes a priced candidate.
+    const allowed=state.offers.filter(o=>{
+      const curated=OFFICIAL_BY_ID[o.id];
+      return curated&&['serviceName','sourceUrl','title','benefit','conditions','verifiedAt','validUntil'].every(k=>String(o[k]||'')===String(curated[k]||''));
+    }).map(o=>OFFICIAL_BY_ID[o.id]);
+    const r=Optimizer.solve(state.subscriptions,allowed,{modes,eligibility,
+      studentConfirmed:el('optimizer-student').checked,annualConfirmed:el('optimizer-annual').checked,naverConfirmed:el('optimizer-naver').checked},sourceMonitor);
+    const out=el('optimizer-result');
+    if(r.status!=='ok'){out.textContent=r.status==='too_many'?'한 번에 최대 '+r.limit+'개 구독을 계산합니다.':r.status==='invalid_cost'?'모든 구독의 결제 금액과 주기를 확인해 주세요.':'등록된 구독이 없습니다.';return;}
+    const total=(label,n)=>'<div class="optimizer-total"><span>'+label+'</span><strong>'+won(n/12)+'</strong><small>연 환산 '+won(n)+'</small></div>';
+    const cards=r.selected.map(o=>'<article class="optimizer-choice"><h3>'+escapeHTML(o.title)+' · '+won(o.annual/12)+'/월 환산</h3><p>대상: '+o.indices.map(i=>escapeHTML(state.subscriptions[i].name)).join(', ')+'</p><p>'+escapeHTML(o.detail)+'</p>'+o.sources.map(s=>'<a href="'+escapeHTML(safeUrl(s.sourceUrl))+'" target="_blank" rel="noopener noreferrer">공식 출처 ('+escapeHTML(s.verifiedAt)+')</a>').join('')+'</article>').join('');
+    out.innerHTML='<div class="optimizer-totals">'+total('현재 비용',r.baselineAnnual)+total('최소 비용',r.optimizedAnnual)+total('예상 절감액',r.savingsAnnual)+'</div><p>'+ (r.savingsAnnual?'입력 조건을 충족하는 최소 비용 조합입니다.':'지원 범위와 현재 선택 조건에서 비용을 줄이는 조합이 없습니다. 조건을 다시 확인하세요.')+'</p>'+cards+'<p class="optimizer-note">후보 '+r.candidateCount+'개 · 탐색 노드 '+r.visited+'개 · 가지치기 '+r.pruned+'회. 월 환산 표시는 반올림하며 계산은 연간 정수 비용으로 수행합니다.</p>'+r.notes.map(n=>'<p class="optimizer-note">'+escapeHTML(n)+'</p>').join('');
+  }
   function render() {
+    renderOptimizer();
     const all = state.offers;
     const mine = Matcher.matchingOffers(state.subscriptions, all);
     const covered = Matcher.coveredSubscriptions(state.subscriptions, all);
@@ -159,7 +203,7 @@
     el('discount-all-count').textContent = String(all.length);
     el('discount-mine-count').textContent = String(mine.length);
     el('discount-subscription-hint').textContent = state.simulated
-      ? '예시 구독 3개로 매칭을 체험 중입니다. 실제 구독 데이터는 변경하지 않습니다.'
+      ? '예시 구독 3개로 매칭과 비용 최적화를 체험 중입니다. 실제 구독 데이터는 변경하지 않습니다.'
       : state.subscriptions.length
         ? '내 구독 ' + state.subscriptions.length + '개와 관련된 공식 혜택을 우선 확인할 수 있습니다. 적용 자격은 따로 판단합니다.'
         : '등록된 구독이 없어 관련 혜택이 표시되지 않습니다. 구독을 등록하거나 예시로 체험해 보세요.';
@@ -217,12 +261,16 @@
     setMonitorStatus();
     state.offers = selectedOffers(OFFICIAL_ALL);
     state.subscriptions = previewSubscriptions();
+    subscriptionsReady = !API_URL;
+    offerDataReady = !API_URL;
     render();
     try {
       ownerKey = ownerToken();
     } catch (error) {
       setNotice('보안 키를 생성할 수 없어 서버 연동 기능을 사용할 수 없습니다. HTTPS로 열어 주세요.', true);
       setConnection('수동 검증 할인 목록', false);
+      initialized = true;
+      render();
       return;
     }
     // Existing subscriptions read works even before deploying the new discount API.
@@ -230,6 +278,7 @@
       api('read','discount_offers'),
       api('read','subscriptions',{ownerKey:ownerKey})
     ]);
+    offerDataReady = results[0].status === 'fulfilled' && Array.isArray(results[0].value.data) || !API_URL;
     if (results[0].status === 'fulfilled' && Array.isArray(results[0].value.data)) {
       state.live = true;
       state.offers = selectedOffers(results[0].value.data.map(o => Object.assign(
@@ -242,11 +291,13 @@
       setNotice('수동 검증한 공식 출처 목록입니다. 확인일이 30일을 넘거나 공식 페이지 변경이 감지된 항목은 자동 제외합니다. 데이터는 실시간 가격 API가 아닙니다.', true);
     }
     if (results[1].status === 'fulfilled' && Array.isArray(results[1].value.data) && !state.simulated) {
+      subscriptionsReady = true;
       state.subscriptions = results[1].value.data;
       if (state.subscriptions.length) state.view = 'mine';
     } else if (!API_URL && state.subscriptions.length) {
       state.view = 'mine';
     }
+    initialized = true;
     render();
   }
   async function submitReport(event) {
@@ -300,15 +351,22 @@
   });
   el('discount-search-input').addEventListener('input', function (e) { state.search = e.target.value; render(); });
   el('discount-demo-subs').addEventListener('click', function () {
+    if (!initialized) return;
+    const generation = ++subscriptionReadGeneration;
     state.simulated = !state.simulated;
     state.subscriptions = state.simulated ? DEMO_SUBSCRIPTIONS : previewSubscriptions();
+    if(!state.simulated) subscriptionsReady = !API_URL;
     this.textContent = state.simulated ? '예시 구독 확인 끝내기' : '예시 구독으로 검색 체험';
-    if (!state.simulated && ownerKey) {
-      api('read','subscriptions',{ownerKey:ownerKey}).then(r => { if (!state.simulated && Array.isArray(r.data)) { state.subscriptions = r.data; render(); } }).catch(() => {});
+    if (!state.simulated && ownerKey && API_URL) {
+      api('read','subscriptions',{ownerKey:ownerKey}).then(r => { if (generation === subscriptionReadGeneration && !state.simulated && Array.isArray(r.data)) { state.subscriptions = r.data; subscriptionsReady = true; render(); } }).catch(() => {});
     }
     state.view = 'mine';
     render();
   });
+  el('optimizer-demo').addEventListener('click',()=>el('discount-demo-subs').click());
+  el('optimizer-run').addEventListener('click',runOptimizer);
+  el('optimizer-profiles').addEventListener('change',resetOptimizerResult);
+  ['student','annual','naver'].forEach(k=>el('optimizer-'+k).addEventListener('change',resetOptimizerResult));
   el('discount-report-form').addEventListener('submit', submitReport);
   const menu = el('mobile-menu');
   if (menu) menu.addEventListener('click', () => el('side-nav').classList.toggle('open'));

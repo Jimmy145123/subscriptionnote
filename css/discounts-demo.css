@@ -40,3 +40,24 @@
 /* Public monitor health: an automated page check is not price verification. */
 .discount-monitor-status{font-size:12px;color:#566985;background:#f7f9fd;border:1px solid #e2e9f4;border-radius:10px;padding:11px 15px;margin:-10px 0 21px;line-height:1.8}
 .discount-monitor-status.warn{color:#78521c;background:#fff9ec;border-color:#f1e1bf}
+
+/* Core A, integrated in the existing cost-saving page. */
+.optimizer-panel{margin:20px 0;padding:24px;min-width:0}
+.optimizer-panel h2{font-size:22px;margin:6px 0 12px}
+.optimizer-panel p{line-height:1.55}
+.optimizer-note{font-size:13px;color:#52637a;margin:12px 0}
+.optimizer-row{display:grid;grid-template-columns:minmax(120px,1fr) minmax(200px,2fr);gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid #e4e9f1}
+.optimizer-row select{width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:9px;background:#fff;color:#23334d}
+.optimizer-row small{display:block;color:#52637a}
+.optimizer-checks{border:0;margin:18px 0;padding:0;min-width:0}
+.optimizer-checks legend{font-size:15px;font-weight:700;margin-bottom:8px}
+.optimizer-checks label{display:flex;align-items:flex-start;gap:8px;font-size:14px;margin:8px 0;line-height:1.55}
+.optimizer-checks input{flex-shrink:0;margin-top:5px}
+.optimizer-totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0}
+.optimizer-total{background:#eef3fa;border-radius:10px;padding:12px;overflow-wrap:anywhere}
+.optimizer-total strong{display:block;font-size:20px;color:#173a63}
+.optimizer-choice{padding:12px 0;border-top:1px solid #e4e9f1}
+.optimizer-choice h3{font-size:15px;margin:0 0 6px;overflow-wrap:anywhere}
+.optimizer-choice p{font-size:13px;margin:5px 0;overflow-wrap:anywhere}
+.optimizer-choice a{display:inline-block;margin:4px 10px 4px 0;font-size:13px;color:#1559a5}
+@media(max-width:600px){.optimizer-panel{padding:16px}.optimizer-row,.optimizer-totals{grid-template-columns:1fr}.optimizer-total strong{font-size:18px}}
