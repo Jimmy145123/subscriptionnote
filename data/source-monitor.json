@@ -1,78 +1,78 @@
 {
-  "checkedAt": "2026-11-25",
+  "checkedAt": "2026-11-26",
   "schemaVersion": 1,
   "sources": {
     "https://blog.youtube/intl/ko-kr/news-and-events/yt-premium-lite-kr/": {
       "failures": 0,
-      "lastCheckedAt": "2026-11-25",
+      "lastCheckedAt": "2026-11-26",
       "referenceHash": "6d781af7eb3275ca94b76033a66efd2bad2275f5f91a28675fae789ab2e0f124",
       "state": "ok"
     },
     "https://help.naver.com/service/23168/contents/19902?osType=COMMONOS": {
       "failures": 0,
-      "lastCheckedAt": "2026-11-25",
+      "lastCheckedAt": "2026-11-26",
       "referenceHash": "c2f6c02cab6f8fa6c5e0774ec274a1a2480889c7ad36c25daf43b04103895aad",
       "state": "ok"
     },
     "https://help.naver.com/service/23168/contents/21904?lang=ko&osType=COMMONOS": {
       "failures": 0,
-      "lastCheckedAt": "2026-11-25",
+      "lastCheckedAt": "2026-11-26",
       "referenceHash": "8fe8255c3032469840173432ef24ce67845fb89a5db3014301a3defbd371aaba",
       "state": "ok"
     },
     "https://help.naver.com/service/23168/contents/22358?osType=COMMONOS": {
       "failures": 0,
-      "lastCheckedAt": "2026-11-25",
+      "lastCheckedAt": "2026-11-26",
       "referenceHash": "88b6c20179f050a876591ecf56f8bc6ca75eb1be80df33917506ca157552c461",
       "state": "ok"
     },
     "https://help.naver.com/service/23168/contents/23884?lang=ko&osType=COMMONOS": {
       "failures": 0,
-      "lastCheckedAt": "2026-11-25",
+      "lastCheckedAt": "2026-11-26",
       "referenceHash": "248e5e7f7d7b013cc71871b43706fcbbb6f6151529188da4729c52ad03812e63",
       "state": "ok"
     },
     "https://support.apple.com/ko-kr/106008": {
       "failures": 0,
-      "lastCheckedAt": "2026-11-25",
+      "lastCheckedAt": "2026-11-26",
       "referenceHash": "2c1e0335c29c8325a4517e19e20f5d8c5ee7a6e7aae803b3ece54321f2ec6387",
       "state": "ok"
     },
     "https://support.spotify.com/kr-ko/article/duo-plan/": {
       "changedAt": "2026-11-25",
       "failures": 0,
-      "lastCheckedAt": "2026-11-25",
+      "lastCheckedAt": "2026-11-26",
       "referenceHash": "cf592050cffb55126af8dd6c376a684f7995cf0e389909919f7028e346030b4a",
       "state": "needs_review"
     },
     "https://www.apple.com/kr/apple-music/": {
       "failures": 0,
-      "lastCheckedAt": "2026-11-25",
+      "lastCheckedAt": "2026-11-26",
       "referenceHash": "2ab27cd4b0b6239fa5a2eaca9b76c98287af4d09190c2c25d40f3a3c5623e88c",
       "state": "ok"
     },
     "https://www.apple.com/kr/apple-one/": {
       "failures": 0,
-      "lastCheckedAt": "2026-11-25",
+      "lastCheckedAt": "2026-11-26",
       "referenceHash": "46a108d3211bebd2eb78744d63caca56ce124c6c17661fd1ecea43de3735bca2",
       "state": "ok"
     },
     "https://www.lguplus.com/pogg/product/%EB%94%94%EC%A6%88%EB%8B%88%ED%94%8C%EB%9F%AC%EC%8A%A4-%EC%9B%94%EC%A0%95%EC%95%A1-%EA%B5%AC%EB%8F%85": {
       "error": "HTTP Error 403: Forbidden",
-      "failures": 5,
-      "lastCheckedAt": "2026-11-25",
+      "failures": 6,
+      "lastCheckedAt": "2026-11-26",
       "state": "unreachable"
     },
     "https://www.spotify.com/kr-ko/premium/": {
       "changedAt": "2026-11-23",
       "failures": 0,
-      "lastCheckedAt": "2026-11-25",
+      "lastCheckedAt": "2026-11-26",
       "referenceHash": "a289215067fc708bcb9c36f018602462f701554fdc75b0561e0dc2cfceed34ec",
       "state": "needs_review"
     },
     "https://www.spotify.com/kr-ko/student/": {
       "failures": 0,
-      "lastCheckedAt": "2026-11-25",
+      "lastCheckedAt": "2026-11-26",
       "referenceHash": "a081e62f95484ac160b625d1ad6bfed0f9b6d0c2a330ee0baec33b7cb7bb93bc",
       "state": "ok"
     }
