@@ -109,7 +109,8 @@
     const matched = isMine(offer);
     const external = safeUrl(offer.sourceUrl);
     const qualifying = offerEligibility(offer);
-    const special = offer.offerType === 'trial' ? '신규 가입 조건' :
+    const special = offer.offerType === 'card' ? '카드 할인·통합 한도' :
+      offer.offerType === 'trial' ? '신규 가입 조건' :
       offer.offerType === 'bundle' ? '묶음·멤버십' :
       offer.offerType === 'student' ? '학생 요금제' :
       offer.offerType === 'family' ? '공유 요금제' :

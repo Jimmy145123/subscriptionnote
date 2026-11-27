@@ -25,6 +25,7 @@ ALLOWED_HOSTS = {
     'www.spotify.com', 'support.spotify.com', 'blog.youtube',
     'help.naver.com', 'www.apple.com', 'support.apple.com',
     'www.lguplus.com', 'help.netflix.com',
+    'blog.duolingo.com', 'card.kbcard.com', 'frontendmasters.com', 'github.com', 'help.naver.com', 'm.product.kt.com', 'm.tworld.co.kr', 'product.kt.com', 'support.grammarly.com', 'unity.com', 'www.coursera.org', 'www.datacamp.com', 'www.gitkraken.com', 'www.lguplus.com', 'www.shinhancard.com', 'www.termius.com', 'www.wolframalpha.com',
     '1password.com', 'docs.github.com', 'edu.google.com', 'help.figma.com', 'help.openai.com', 'm.tworld.co.kr', 'mkt.tving.com', 'music.bugs.co.kr', 'pay.genie.co.kr', 'quizlet.com', 'ridihelp.ridibooks.com', 'sales.jetbrains.com', 'support.claude.com', 'www.adobe.com', 'www.autodesk.com', 'www.canva.com', 'www.disneyplus.com', 'www.lguplus.com', 'www.melon.com', 'www.microsoft.com', 'www.nintendo.co.kr', 'www.notion.com', 'www.overleaf.com', 'www.perplexity.ai', 'www.todoist.com',
 }
 MAX_HTML = 1_500_000

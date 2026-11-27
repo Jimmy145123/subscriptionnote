@@ -5,7 +5,7 @@ const matcher = require('../js/offer-matcher.js');
 const script = fs.readFileSync(require('node:path').join(__dirname,'..','js','verified-offers.js'),'utf8');
 const ctx = {window:{}}; vm.runInNewContext(script,ctx);
 const all=ctx.window.SubscriptionNoteOfficialOffers;
-const legacy=all.filter(x=>!x.id.startsWith('catalog-v42-'));
+const legacy=all.filter(x=>!/^catalog-v4[23]-/.test(x.id));
 const good=legacy.filter(x=>x.status==='approved' && !x.isDemo);
 const pending=legacy.filter(x=>x.status==='needs_review');
 assert.equal(legacy.length,21); assert.equal(good.length,13); assert.equal(pending.length,8);

@@ -835,6 +835,83 @@
     "aliases": [
       "NBA 리그패스"
     ]
+  },
+  {
+    "key": "yogipass",
+    "name": "요기패스X",
+    "category": "기타",
+    "aliases": [
+      "요기패스",
+      "요기요 요기패스",
+      "요기패스 X",
+      "Yogipass"
+    ]
+  },
+  {
+    "key": "laundry",
+    "name": "세탁특공대",
+    "category": "기타",
+    "aliases": [
+      "세탁 특공대"
+    ]
+  },
+  {
+    "key": "datacamp",
+    "name": "DataCamp",
+    "category": "기타",
+    "aliases": [
+      "데이터캠프",
+      "DataCamp Premium"
+    ]
+  },
+  {
+    "key": "termius",
+    "name": "Termius",
+    "category": "AI·생산성",
+    "aliases": [
+      "터미우스",
+      "Termius Pro"
+    ]
+  },
+  {
+    "key": "gitkraken",
+    "name": "GitKraken",
+    "category": "AI·생산성",
+    "aliases": [
+      "깃크라켄",
+      "GitKraken Pro"
+    ]
+  },
+  {
+    "key": "frontendmasters",
+    "name": "Frontend Masters",
+    "category": "기타",
+    "aliases": [
+      "프론트엔드 마스터스",
+      "FrontendMasters"
+    ]
+  },
+  {
+    "key": "unity",
+    "name": "Unity",
+    "category": "AI·생산성",
+    "aliases": [
+      "유니티",
+      "Unity Pro",
+      "Unity Student"
+    ]
+  },
+  {
+    "key": "wolfram",
+    "name": "Wolfram Alpha",
+    "category": "AI·생산성",
+    "aliases": [
+      "Wolfram|Alpha",
+      "WolframAlpha",
+      "Wolfram Alpha Pro",
+      "울프럼알파",
+      "울프람알파"
+    ]
   }
 ];
   function cleaned(input) {

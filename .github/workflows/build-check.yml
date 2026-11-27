@@ -35,6 +35,7 @@ jobs:
           node tests/v4-transport.test.cjs
           node tests/v41-performance.test.cjs
           node tests/v42-catalog.test.cjs
+          node tests/v43-catalog.test.cjs
           node scripts/benchmark-optimizer.cjs
           node tests/deploy.test.cjs
           node tests/offer-health.test.cjs
