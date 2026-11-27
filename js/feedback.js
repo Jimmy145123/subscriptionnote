@@ -39,33 +39,7 @@
   }
 
   function request(data) {
-    return new Promise(function (resolve, reject) {
-      var cb = 'snFeedback_' + Math.random().toString(36).slice(2) + '_' + Date.now();
-      var script = document.createElement('script');
-      var query = new URLSearchParams({action:'insert', table:'tab_final', data:JSON.stringify(data), callback:cb});
-      var done = false;
-      function cleanup() {
-        if (done) return false;
-        done = true;
-        clearTimeout(timer);
-        try { delete window[cb]; } catch (e) { window[cb] = undefined; }
-        if (script.parentNode) script.parentNode.removeChild(script);
-        return true;
-      }
-      window[cb] = function (payload) {
-        if (!cleanup()) return;
-        if (payload && payload.success) resolve(payload);
-        else reject(new Error((payload && payload.error) || '저장 중 오류가 발생했습니다.'));
-      };
-      script.onerror = function () {
-        if (cleanup()) reject(new Error('Google Apps Script에 접속하지 못했습니다. 배포 상태를 확인해 주세요.'));
-      };
-      var timer = setTimeout(function () {
-        if (cleanup()) reject(new Error('서버 응답 시간이 초과됐습니다. Google Sheets에 이미 저장됐는지 확인해 주세요.'));
-      }, 20000);
-      script.src = ENDPOINT + '?' + query.toString();
-      document.head.appendChild(script);
-    });
+    return window.SubscriptionNoteRequest(ENDPOINT,{action:'insert',table:'tab_final',data:JSON.stringify(data)});
   }
 
   function showSuccess(result) {

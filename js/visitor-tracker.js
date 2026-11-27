@@ -25,23 +25,13 @@ function sendVisit(ip){
   if(!ENDPOINT){console.warn('방문 로그 전송 생략: API 설정 필요');return;}
   getVisitorId().then(function(id){
     var data=JSON.stringify({id:id,landingUrl:location.href,ip:ip||'unknown',referer:document.referrer,time_stamp:getTimeStamp(),utm:new URLSearchParams(location.search).get('utm')||'',device:/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)?'mobile':'desktop'});
-    var callback='cbVisit'+Math.random().toString(36).slice(2);
-    var script=document.createElement('script');var finished=false;
-    function cleanup(){if(finished)return;finished=true;try{delete window[callback];}catch(e){window[callback]=undefined;}if(script.parentNode)script.parentNode.removeChild(script);}
-    window[callback]=function(result){console.log('Visitor event logged',result&&result.success);cleanup();};
-    script.onerror=cleanup;
-    script.src=ENDPOINT+'?action=insert&table=visitors&data='+encodeURIComponent(data)+'&callback='+encodeURIComponent(callback);
-    document.head.appendChild(script);
+    return window.SubscriptionNoteRequest(ENDPOINT,{action:'insert',table:'visitors',data:data});
   }).catch(function(err){console.warn('Visitor tracking skipped:',err.message);});
 }
-function record(){
-  var jsonip=document.createElement('script');var callback='cbIp'+Math.random().toString(36).slice(2);var sent=false;
-  function finish(ip){if(sent)return;sent=true;try{delete window[callback];}catch(e){window[callback]=undefined;}if(jsonip.parentNode)jsonip.parentNode.removeChild(jsonip);sendVisit(ip);}
-  window[callback]=function(data){finish(data&&data.ip?data.ip:'unknown');};
-  jsonip.onerror=function(){finish('unknown');};
-  jsonip.src='https://jsonip.com?format=jsonp&callback='+encodeURIComponent(callback);
-  document.head.appendChild(jsonip);
-  setTimeout(function(){finish('unknown');},3500);
+async function record(){
+  let ip='unknown';
+  try{const r=await fetch('https://jsonip.com',{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(3500)});if(r.ok){const d=await r.json();if(typeof d.ip==='string')ip=d.ip;}}catch(e){}
+  sendVisit(ip);
 }
 var choice=null;try{choice=localStorage.getItem(CONSENT_KEY);}catch(e){}
 if(choice==='yes'){record();}else if(choice===null){banner.classList.remove('hidden');}

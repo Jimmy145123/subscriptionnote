@@ -9,6 +9,7 @@
     spotify:[['offline','음악 및 오프라인 다운로드 필수'],['online','온라인 음악 감상만 필요 (다운로드 불필요)']],
     netflix:[['ads','광고형 허용 (콘텐츠·기기 제한 수용)']],
     'youtube-premium':[['lite','Lite의 영상 범위만 필요 (음악·Shorts 등 제한 수용)']],
+    disney:[['standard','유독 가입·연동 가능 / 스탠다드 기능이면 충분'],['premium','유독 가입·연동 가능 / 프리미엄 기능 필수']],
     pcgamepass:[['pc','PC Game Pass 이용권이면 충분']],
     naverplus:[['membership','네이버플러스 멤버십 유지']]
   };
@@ -74,6 +75,10 @@
         standalone(i,'verified-spotify-basic','plan_switch',['online']);
       }
       if(keys[i]==='youtube-premium') standalone(i,'verified-youtube-lite','plan_switch',['lite']);
+      if(keys[i]==='disney'){
+        standalone(i,'verified-uplus-disney-standard','plan_switch',['standard']);
+        standalone(i,'verified-uplus-disney-premium','plan_switch',['standard','premium']);
+      }
       if(keys[i]==='netflix') standalone(i,'verified-netflix-ads','plan_switch',['ads']);
       if(keys[i]==='naverplus') standalone(i,'verified-naverplus-annual','annual_prepaid',['membership'],'연간 선결제 및 해지·환불 조건을 확인한 경우',cfg.annualConfirmed===true);
     });
@@ -94,16 +99,25 @@
       for(const v of variants) if(add([naver,i],v.annual,'네이버플러스 + '+o.title.split('에서 ').pop(),[o,...v.sources],v.label+' · 콘텐츠 1종 선택 · '+o.conditions,'bundle'))added=true;
       if(!added)diagnose(i,b[0],'현재 결제액보다 저렴하지 않음');
     });
-    const byRow=rows.map((_,i)=>options.filter(o=>o.indices.includes(i)).sort((a,b)=>a.annual-b.annual||b.indices.length-a.indices.length));
-    const full=(1n<<BigInt(rows.length))-1n;
+    const {best,chosen,visited,pruned}=searchExactCover(rows.length,options,baseline,true);
+    return {status:'ok',baselineAnnual:baseline,optimizedAnnual:best,savingsAnnual:baseline-best,
+      selected:chosen.map(({mask,...rest})=>rest),candidateCount:options.length,visited,pruned,notes,diagnostics,
+      alternatives:options.filter(o=>o.kind!=='keep'&&!chosen.includes(o)).map(({mask,...rest})=>rest)};
+  }
+  // Same search kernel for real optimizer and bounded synthetic benchmark.
+  function searchExactCover(rowCount,options,baseline,optimize=true,limit=2000000){
+    const bit=i=>1n<<BigInt(i);
+    const byRow=Array.from({length:rowCount},(_,i)=>options.filter(o=>o.indices.includes(i)).sort((a,b)=>a.annual-b.annual||b.indices.length-a.indices.length));
+    const full=(1n<<BigInt(rowCount))-1n;
     let best=baseline, chosen=options.filter(o=>o.kind==='keep'), visited=0,pruned=0;
     const memo=new Map();
     function dfs(mask,cost,path){
       visited++;
-      if(cost>=best){pruned++;return;}
-      if(mask===full){best=cost;chosen=path.slice();return;}
-      if(memo.has(mask)&&memo.get(mask)<=cost){pruned++;return;}
-      memo.set(mask,cost);
+      if(visited>limit)throw new Error("Benchmark node limit");
+      if(optimize&&cost>=best){pruned++;return;}
+      if(mask===full){if(cost<best){best=cost;chosen=path.slice();}return;}
+      if(optimize&&memo.has(mask)&&memo.get(mask)<=cost){pruned++;return;}
+      if(optimize)memo.set(mask,cost);
       let i=0;while(mask&bit(i))i++;
       for(const o of byRow[i]){
         if(mask&o.mask){pruned++;continue;}
@@ -111,9 +125,7 @@
       }
     }
     dfs(0n,0,[]);
-    return {status:'ok',baselineAnnual:baseline,optimizedAnnual:best,savingsAnnual:baseline-best,
-      selected:chosen.map(({mask,...rest})=>rest),candidateCount:options.length,visited,pruned,notes,diagnostics,
-      alternatives:options.filter(o=>o.kind!=='keep'&&!chosen.includes(o)).map(({mask,...rest})=>rest)};
+    return {best,chosen,visited,pruned};
   }
-  return {solve,profiles,annualCost,KEEP,MAX_ROWS};
+  return {solve,profiles,annualCost,KEEP,MAX_ROWS,searchExactCover};
 });

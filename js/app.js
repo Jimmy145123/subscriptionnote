@@ -1,5 +1,5 @@
-/* 구독노트: 수업 발표용 Netlify ↔ Apps Script ↔ Google Sheets JSONP 연동.
-   공개 GET API + 브라우저 키 방식은 정식 인증이 아닙니다. 시연 데이터만 사용하세요. */
+/* 구독노트: 수업 발표용 Netlify ↔ Apps Script ↔ Google Sheets POST 연동.
+   브라우저 키 방식은 정식 인증이 아닙니다. 시연 데이터만 사용하세요. */
 (function () {
   'use strict';
 
@@ -93,33 +93,8 @@
     return token;
   }
 
-  // JSONP: 교수님 수업의 ContentService + callback 방식을 그대로 사용합니다.
-  // GET으로 수정/삭제가 가능한 공개 API이므로 정식 서비스에서 사용하면 안 됩니다.
   function api(action, params) {
-    return new Promise((resolve, reject) => {
-      const callback = 'sncb_' + Math.random().toString(36).slice(2) + '_' + Date.now();
-      const script = document.createElement('script');
-      const query = new URLSearchParams(Object.assign({action: action, table: 'subscriptions', ownerKey: ownerKey, callback: callback, _: String(Date.now())}, params || {}));
-      let done = false;
-      let timer;
-      function cleanup() {
-        if (done) return false;
-        done = true;
-        clearTimeout(timer);
-        try { delete window[callback]; } catch (e) { window[callback] = undefined; }
-        if (script.parentNode) script.parentNode.removeChild(script);
-        return true;
-      }
-      window[callback] = function (result) {
-        if (!cleanup()) return;
-        if (result && result.success) resolve(result);
-        else reject(new Error((result && result.error) || '서버에서 오류가 발생했습니다.'));
-      };
-      script.onerror = function () { if (cleanup()) reject(new Error('Apps Script 요청에 실패했습니다. 배포와 접근 권한을 확인하세요.')); };
-      timer = setTimeout(function () { if (cleanup()) reject(new Error('서버 응답 시간 초과')); }, 25000);
-      script.src = API_URL + (API_URL.indexOf('?') >= 0 ? '&' : '?') + query.toString();
-      document.head.appendChild(script);
-    });
+    return window.SubscriptionNoteRequest(API_URL,Object.assign({action,table:'subscriptions',ownerKey},params||{}));
   }
 
   function status(text, online) {
@@ -385,6 +360,22 @@
       } finally {state.loading=false;render();}
     }
     retryButton.addEventListener('click',load);
+    const history=document.getElementById('reminder-history');
+    const historyResult=document.getElementById('reminder-history-result');
+    const historyRefresh=document.getElementById('reminder-history-refresh');
+    let historyBusy=false;
+    async function loadHistory(){
+      if(!historyResult||historyBusy)return;
+      if(LOCAL_DEMO||!connected){historyResult.textContent='서버에 연결한 뒤 확인할 수 있습니다.';return;}
+      historyBusy=true;historyResult.textContent='이력을 불러오는 중입니다.';
+      try{
+        const response=await api('readReminderHistory',{table:'reminder_settings'});
+        const labels={sent:'발송 성공',failed:'발송 실패 (자동 재발송 없음)',pending:'발송 결과 미확인'};
+        historyResult.innerHTML=response.data.length?response.data.map(r=>'<span class="reminder-history-entry"><strong>'+escapeHTML(r.name)+'</strong> · 결제 '+escapeHTML(r.dueDate)+' · '+escapeHTML(labels[r.status]||'상태 미확인')+'<small>'+escapeHTML(r.sentAt)+'</small></span>').join(''):'발송 이력이 없습니다.';
+      }catch(e){historyResult.textContent='이력 조회 실패: '+e.message;}finally{historyBusy=false;}
+    }
+    if(history&&historyRefresh){history.addEventListener('toggle',()=>{if(history.open)loadHistory();});historyRefresh.addEventListener('click',loadHistory);}
+
     function setBusy(busy){state.busy=busy;[sendButton,verifyButton,changeButton,disableButton].forEach(b=>b.disabled=busy);}
     choice.addEventListener('change', () => {
       render();

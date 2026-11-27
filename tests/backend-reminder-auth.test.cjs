@@ -20,7 +20,7 @@ assert.equal(call('readReminderSettings').enabled,false);
 assert.throws(()=>call('sendReminderCode',{email:'test@example.com'}),/동의/);
 assert.throws(()=>send('not-an-email'),/형식/);
 assert.throws(()=>call('readReminderSettings',{},'bad'),/식별값/);
-send();let c=code();let challenge=JSON.parse(cacheData.get('snreminder_'+owner));assert.equal(challenge.code,undefined);assert.equal(challenge.codeHash.length,64);assert.equal(rows.length,1);
+send();assert.match(mails.at(-1).htmlBody,/이메일 인증번호/);let c=code();let challenge=JSON.parse(cacheData.get('snreminder_'+owner));assert.equal(challenge.code,undefined);assert.equal(challenge.codeHash.length,64);assert.equal(rows.length,1);
 assert.throws(()=>send(),/이미 발송/);assert.throws(()=>send('test@example.com',other),/이미 발송/);
 assert.throws(()=>call('verifyReminderCode',{code:c},other),/만료/);
 assert.throws(()=>call('verifyReminderCode',{code:wrong(c)}),/일치하지/);

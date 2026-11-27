@@ -51,31 +51,7 @@
     return token;
   }
   function api(action, table, params) {
-    return new Promise((resolve, reject) => {
-      if (!API_URL) { reject(new Error('Google Apps Script 주소가 없습니다.')); return; }
-      const cb = 'sndc_' + Math.random().toString(36).slice(2) + '_' + Date.now();
-      const script = document.createElement('script');
-      const query = new URLSearchParams(Object.assign({action:action,table:table,callback:cb,_:String(Date.now())},params || {}));
-      let done = false;
-      let timer;
-      function finish() {
-        if (done) return false;
-        done = true;
-        clearTimeout(timer);
-        try { delete window[cb]; } catch (e) { window[cb] = undefined; }
-        if (script.parentNode) script.parentNode.removeChild(script);
-        return true;
-      }
-      window[cb] = function (r) {
-        if (!finish()) return;
-        if (r && r.success) resolve(r);
-        else reject(new Error(r && r.error || '서버 오류가 발생했습니다.'));
-      };
-      script.onerror = function () { if (finish()) reject(new Error('서버 요청에 실패했습니다.')); };
-      timer = setTimeout(function () { if (finish()) reject(new Error('서버 응답이 지연되고 있습니다.')); }, 15000);
-      script.src = API_URL + (API_URL.indexOf('?') >= 0 ? '&' : '?') + query.toString();
-      document.head.appendChild(script);
-    });
+    return window.SubscriptionNoteRequest(API_URL,Object.assign({action,table},params||{}));
   }
 
   function isMine(offer) {
@@ -190,20 +166,23 @@
     // Only curated metadata that still matches the displayed approved snapshot is used.
     // A server edit must be reviewed and synchronized before it becomes a priced candidate.
     const allowed=state.offers.filter(matchesCurated).map(o=>OFFICIAL_BY_ID[o.id]);
-    const r=Optimizer.solve(state.subscriptions,allowed,{modes,eligibility:currentEligibility(),
-      studentConfirmed:el('optimizer-student').checked,annualConfirmed:el('optimizer-annual').checked,naverConfirmed:el('optimizer-naver').checked},sourceMonitor,undefined,OFFICIAL_ALL);
+    const cfg={modes,eligibility:currentEligibility(),studentConfirmed:el('optimizer-student').checked,annualConfirmed:el('optimizer-annual').checked,naverConfirmed:el('optimizer-naver').checked};
+    const solve=c=>Optimizer.solve(state.subscriptions,allowed,c,sourceMonitor,undefined,OFFICIAL_ALL);
+    const r=solve(cfg);
     const out=el('optimizer-result');
     if(r.status!=='ok'){out.textContent=r.status==='too_many'?'한 번에 최대 '+r.limit+'개 구독을 계산합니다.':r.status==='invalid_cost'?'모든 구독의 결제 금액과 주기를 확인해 주세요.':'등록된 구독이 없습니다.';return;}
     const total=(label,n,highlight=false)=>'<div class="optimizer-total'+(highlight?' optimizer-highlight':'')+'"><span>'+label+'</span><strong>'+won(n/12)+'</strong><small>연 환산 '+won(n)+'</small></div>';
     const cards=r.selected.map(o=>{
       const old=o.indices.reduce((sum,i)=>sum+Optimizer.annualCost(state.subscriptions[i]),0);
       const diff=old-o.annual;
-      return '<article class="optimizer-choice"><div class="optimizer-choice-head"><div><span class="optimizer-kind">'+({keep:'유지',switch:'전환',bundle:'결합'}[o.kind])+'</span><h3>'+escapeHTML(o.title)+'</h3></div><div class="optimizer-choice-price"><strong>'+won(o.annual/12)+'/월</strong><small>'+(diff?'월 '+won(diff/12)+' 절감':'비용 유지')+'</small></div></div><p>대상: '+o.indices.map(i=>escapeHTML(state.subscriptions[i].name)).join(', ')+'</p><p>'+escapeHTML(o.detail)+'</p>'+o.sources.map(s=>'<a href="'+escapeHTML(safeUrl(s.sourceUrl))+'" target="_blank" rel="noopener noreferrer">공식 출처 ('+escapeHTML(s.verifiedAt)+')</a>').join('')+'</article>';
+      return '<article class="optimizer-choice"><div class="optimizer-choice-head"><div><span class="optimizer-kind">'+({keep:'유지',switch:'전환',bundle:'결합'}[o.kind])+'</span><h3>'+escapeHTML(o.title)+'</h3></div><div class="optimizer-choice-price"><strong>'+won(o.annual/12)+'/월</strong><small>'+(diff?'월 '+won(diff/12)+' 절감':'비용 유지')+'</small></div></div><p>기존 월 환산 '+won(old/12)+' → 추천 '+won(o.annual/12)+'</p><p>대상: '+o.indices.map(i=>escapeHTML(state.subscriptions[i].name)).join(', ')+'</p><p>'+escapeHTML(o.detail)+'</p>'+o.sources.map(s=>'<a href="'+escapeHTML(safeUrl(s.sourceUrl))+'" target="_blank" rel="noopener noreferrer">공식 출처 ('+escapeHTML(s.verifiedAt)+')</a>').join('')+'</article>';
     }).join('');
     const excluded=r.diagnostics.map(d=>'<li><strong>'+escapeHTML(d.title)+'</strong><span>'+escapeHTML(d.reason)+'</span></li>').join('');
     const alternatives=r.alternatives.map(o=>'<li><strong>'+escapeHTML(o.title)+'</strong><span>'+won(o.annual/12)+'/월 · 전체 최소 비용 조합에는 선택되지 않음 (중복 또는 다른 조합 우선)</span></li>').join('');
+    const scenarios=[['현재 선택 조건',r],['신규 연간 선결제 제외',solve({...cfg,annualConfirmed:false})],['새 결합 상품 전환 제외',solve({...cfg,naverConfirmed:false})]];
+    const compare='<section class="optimizer-comparison"><h3>조건별 비용 비교</h3><p>필수 기능은 유지하고 선택 조건만 좁혀 다시 계산한 최적해입니다. 이미 연간 결제 중인 상품은 유지할 수 있습니다.</p>'+scenarios.map(([label,x])=>'<div class="optimizer-compare-row"><span>'+label+'</span><strong>'+won(x.optimizedAnnual/12)+'/월</strong><div class="optimizer-compare-track"><span style="width:'+(r.baselineAnnual?Math.min(100,100*x.optimizedAnnual/r.baselineAnnual):0)+'%"></span></div></div>').join('')+'</section>';
     const rate=r.baselineAnnual?(100*r.savingsAnnual/r.baselineAnnual).toFixed(1):'0.0';
-    out.innerHTML='<div class="optimizer-results-head"><h3><span>3</span> 계산 결과</h3><span class="optimizer-rate">월 환산 '+rate+'% 절감</span></div><div class="optimizer-totals">'+total('현재 월 비용',r.baselineAnnual)+total('최소 월 비용',r.optimizedAnnual)+total('월 예상 절감액',r.savingsAnnual,true)+'</div><p class="optimizer-result-summary">'+(r.savingsAnnual?'입력 조건 내에서 찾은 최소 비용 조합입니다.':'현재 조건에서 비용을 줄이는 조합이 없습니다. 아래 제외 사유를 확인하세요.')+'</p><div class="optimizer-choices">'+cards+'</div>'+((excluded||alternatives||r.notes.length)?'<details class="optimizer-exclusions" '+(!r.savingsAnnual?'open':'')+'><summary>다른 혜택이 선택되지 않은 이유</summary><ul>'+excluded+alternatives+r.notes.map(n=>'<li>'+escapeHTML(n)+'</li>').join('')+'</ul></details>':'')+'<details class="optimizer-scope"><summary>알고리즘 계산 정보</summary><p>후보 '+r.candidateCount+'개 · 탐색 노드 '+r.visited+'개 · 가지치기 '+r.pruned+'회. 월 환산은 반올림하며 계산은 연간 정수 비용으로 수행합니다.</p></details>';
+    out.innerHTML='<div class="optimizer-results-head"><h3><span>3</span> 계산 결과</h3><span class="optimizer-rate">월 환산 '+rate+'% 절감</span></div><div class="optimizer-totals">'+total('현재 월 비용',r.baselineAnnual)+total('최소 월 비용',r.optimizedAnnual)+total('월 예상 절감액',r.savingsAnnual,true)+'</div><p class="optimizer-result-summary">'+(r.savingsAnnual?'입력 조건 내에서 찾은 최소 비용 조합입니다.':'현재 조건에서 비용을 줄이는 조합이 없습니다. 아래 제외 사유를 확인하세요.')+'</p>'+compare+'<div class="optimizer-choices">'+cards+'</div>'+((excluded||alternatives||r.notes.length)?'<details class="optimizer-exclusions" '+(!r.savingsAnnual?'open':'')+'><summary>다른 혜택이 선택되지 않은 이유</summary><ul>'+excluded+alternatives+r.notes.map(n=>'<li>'+escapeHTML(n)+'</li>').join('')+'</ul></details>':'')+'<details class="optimizer-scope"><summary>알고리즘 계산 정보</summary><p>후보 '+r.candidateCount+'개 · 탐색 노드 '+r.visited+'개 · 가지치기 '+r.pruned+'회. 월 환산은 반올림하며 계산은 연간 정수 비용으로 수행합니다.</p></details>';
 
   }
   function render() {
@@ -257,6 +236,7 @@
       return parsed && parsed.schemaVersion === 1 && parsed.sources && typeof parsed.sources === 'object' ? parsed : null;
     } catch (error) { return null; }
   }
+  // Do not ignore semantic drift in prices/conditions: use canonical structured snapshot only on full reviewed match.
   function matchesCurated(o){
     const curated=OFFICIAL_BY_ID[o.id];
     return !!curated&&o.status==='approved'&&['serviceName','sourceUrl','title','benefit','conditions','verifiedAt','validUntil'].every(k=>String(o[k]||'')===String(curated[k]||''));

@@ -14,7 +14,7 @@ const db={getSheetByName:k=>({subscriptions:subs,reminder_settings:settings,remi
 let calls=0,quota=100,fail=false,locks=0;
 const ctx={PropertiesService:{getScriptProperties:()=>({getProperty:()=>''})},SpreadsheetApp:{openByUrl:()=>db,flush(){}},LockService:{getScriptLock:()=>({waitLock(){locks++},releaseLock(){locks--}})},Logger:{log(){}},MailApp:{getRemainingDailyQuota:()=>quota},Utilities:{DigestAlgorithm:{SHA_256:'SHA256'},Charset:{UTF_8:'UTF8'},computeDigest:(_,s)=>Array.from(crypto.createHash('sha256').update(s).digest()),formatDate:(d,tz,fmt)=>tz==='UTC'?new Date(d).toISOString().slice(0,10):fmt==='yyyy-MM-dd'?today:today+' 09:00:00'}};
 vm.createContext(ctx);vm.runInContext(src,ctx);
-ctx.sendSubscriptionEmail_=m=>{calls++;assert.equal(m.to,'test@example.com');assert.match(m.body,/2026-11-27/);if(fail)throw Error('mock failure');};
+ctx.sendSubscriptionEmail_=m=>{assert.match(m.htmlBody,/https:\/\/subscriptionnote.netlify.app/);calls++;assert.equal(m.to,'test@example.com');assert.match(m.body,/2026-11-27/);if(fail)throw Error('mock failure');};
 const next=ctx.nextOccurrenceOnOrAfter_;
 assert.equal(next('2024-01-31','monthly','2024-02-01'),'2024-02-29');
 assert.equal(next('2024-01-31','monthly','2024-03-01'),'2024-03-31');
@@ -24,6 +24,7 @@ assert.equal(next('2026-02-30','monthly','2026-03-01'),null);
 assert.equal(next('2026-01-31','monthly','2026-02-30'),null);
 assert.equal(next('2027-01-01','monthly','2026-11-27'),'2027-01-01');
 assert.equal(next('2026-01-31','weekly','2026-11-27'),null);
+const legacyKey=ctx.legacyReminderMessageKey_({id:'sub-due00001'},'2026-11-27');log.rows.push([legacyKey,'sub-due00001','2026-11-27','','sent']);assert.equal(ctx.previewDailyReminderChecks().eligible,0);assert.equal(ctx.routeReminderSettings_({action:'readReminderHistory',ownerKey:owner},db).data.length,0);log.rows.pop();
 let r=ctx.previewDailyReminderChecks();assert.equal(r.eligible,1);assert.equal(calls,0);assert.equal(log.rows.length,1);
 r=ctx.runDailyReminderChecks();assert.equal(r.sent,1);assert.equal(calls,1);assert.equal(log.rows[1][4],'sent');
 r=ctx.runDailyReminderChecks();assert.equal(r.sent,0);assert.equal(calls,1);
@@ -35,5 +36,10 @@ quota=100;fail=true;r=ctx.runDailyReminderChecks();assert.equal(r.failed,1);asse
 fail=false;assert.equal(ctx.runDailyReminderChecks().sent,0);assert.equal(calls,2);
 for(let i=0;i<27;i++)subs.rows.push(sub('cap'+String(i).padStart(6,'0'),'2026-01-27'));
 r=ctx.runDailyReminderChecks();assert.equal(r.sent,25);assert.equal(r.capBlocked,2);assert.equal(locks,0);
+const hist=ctx.routeReminderSettings_({action:'readReminderHistory',ownerKey:owner},db);
+assert.equal(hist.success,true);assert.equal(hist.data.length,20);assert.ok(hist.data.every(x=>!('ownerKey' in x)&&!('email' in x)&&!('messageKey' in x)));
+assert.equal(ctx.routeReminderSettings_({action:'readReminderHistory',ownerKey:other},db).data.length,0);
+assert.match(ctx.snReminderHtml_('<img src=x onerror=alert(1)>','2026-11-27','1,000'),/&lt;img/);
+assert.doesNotMatch(ctx.snReminderHtml_('<img src=x>','2026-11-27','1,000'),/<img/);
 assert.throws(()=>ctx.routeRequest_({action:'previewDailyReminderChecks'}));
 console.log('PASS: reminder month-end/leap-year, preview no sends/writes, exact D-2, consent, edit, duplicate, quota, failure and cap behavior.');

@@ -22,9 +22,8 @@ function parsePayload(text, callback) {
 }
 async function request(url, query) {
   const callback = 'sn_api_check';
-  const queryUrl = new URL(url);
-  Object.entries({...query,callback}).forEach(([k,v])=>queryUrl.searchParams.set(k,v));
-  const response=await fetch(queryUrl,{signal:AbortSignal.timeout(18000),redirect:'follow'});
+  const secret=String(process.env.SUBSCRIPTION_PROXY_SECRET||'').trim();
+  const response=await fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...query,...(secret?{proxySecret:secret}:{})}),signal:AbortSignal.timeout(18000),redirect:'follow'});
   if(!response.ok)throw Error('API HTTP '+response.status+' 응답');
   const body=await response.text();
   const result=parsePayload(body,callback);

@@ -32,6 +32,8 @@ jobs:
           node tests/reminder-inline.test.cjs
           node tests/live-api-check.test.cjs
           node tests/proxy-api.test.cjs
+          node tests/v4-transport.test.cjs
+          node scripts/benchmark-optimizer.cjs
           node tests/deploy.test.cjs
           node tests/offer-health.test.cjs
           python3 tests/source-monitor.test.py

@@ -41,4 +41,9 @@ const removed=solve(rows,offers.filter(o=>o.id!=='verified-naverplus-netflix'),c
 assert.ok(removed.diagnostics.some(x=>x.id==='verified-naverplus-netflix'&&x.reason.includes('불일치')));
 assert.ok(full.diagnostics.some(x=>x.id==='verified-spotify-basic'&&x.reason.includes('재검토')));
 assert.ok(full.alternatives.some(x=>x.kind==='bundle'&&x.sources.some(s=>s.id==='verified-naverplus-spotify')));
+const disney=[{name:'Disney+',amount:13900,cycle:'monthly'}];
+assert.equal(run(disney,{...config,modes:{0:'premium'}}).optimizedAnnual,13205*12);
+assert.equal(run(disney,{...config,modes:{0:'standard'}}).optimizedAnnual,9405*12);
+assert.equal(run(disney,{...config,modes:{0:'keep'}}).optimizedAnnual,13900*12);
+assert.equal(run(disney,{...config,modes:{0:'premium'}},offers.filter(o=>o.id!=='verified-uplus-disney-premium')).optimizedAnnual,13900*12);
 console.log('PASS: optimizer global optimum against 48 independent price scenarios, exclusive bundles, feature/eligibility/freshness constraints, annual costs and unchanged fallback.');

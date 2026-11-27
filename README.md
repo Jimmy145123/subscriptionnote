@@ -97,7 +97,7 @@ python3 -m http.server 8000 --directory dist
 1. 첫 화면 `대시보드`에서 구독 목록 및 월 지출을 확인합니다.
 2. `구독 등록`에서 **Spotify**, **11,990원**, **매월**, **오늘 이후의 날짜**를 넣고 저장합니다.
 3. `내 구독`에서 Spotify가 등록되어 있는지 확인하고 필요하면 수정합니다. 월 지출이 대시보드에 반영됩니다.
-4. `할인 안내`에서 `내 구독 관련` 탭을 누르면 **Spotify의 공식 학생·베이직 요금제 후보**이 표시됩니다. 상단에 등록한 구독 수·관련 혜택 보유 구독 수·월 환산 비용이 표시됩니다.
+4. `비용 절약`에서 `내 구독 관련` 탭을 누르면 **Spotify의 공식 학생·베이직 요금제 후보**이 표시됩니다. 상단에 등록한 구독 수·관련 혜택 보유 구독 수·월 환산 비용이 표시됩니다.
 5. `내 구독`에서 삭제 → 새로고침 후 목록에서 사라지는지 확인합니다.
 
 이 흐름은 **브라우저의 localStorage에만 저장**됩니다. 시크릿 모드/다른 브라우저로 옮기면 동일 데이터가 표시되지 않습니다. **Google Sheets 저장·실제 이메일 인증/발송·할인 제보는 로컬 모드에서 작동하지 않습니다.** 구독별 이메일 알림 체크박스는 시연용 선호도만 저장하며 실제 발송이 되었다고 표시하지 않습니다.
@@ -114,8 +114,8 @@ python3 -m http.server 8000 --directory dist
 6. Apps Script **배포 → 새 배포 → 웹 앱**을 선택하고, **실행 사용자 `나`, 접근 권한 `모든 사용자`(가능한 계정에서)**로 설정해 배포합니다. Google 조직 정책상 `모든 사용자`가 불가능하면 브라우저 연결이 제한됩니다.
 7. 배포한 `/exec` 주소를 브라우저에서 확인합니다.
    - `<YOUR_EXEC_URL>?action=ping` → `success:true`, `version:subscription-v1`
-   - `<YOUR_EXEC_URL>?action=read&table=discount_offers` → `success:true`, `data`에 30일 이내 재확인된 공식 혜택(현재 스냅샷 13건, 기한 경과 시 0건 가능)
-8. Netlify에서 **Project configuration → Environment variables**에 아래 값을 등록하고 **새 배포를 실행**합니다. 이 URL은 클라이언트에 공개되므로 비밀번호·토큰이 아닙니다.
+   - `node scripts/check-live-api.cjs <YOUR_EXEC_URL>` → POST로 승인 혜택 조회 검증(비밀키를 설정한 경우 로컬 환경변수 사용)
+8. Netlify에서 **Project configuration → Environment variables**에 아래 값을 등록하고 **새 배포를 실행**합니다. 이 URL은 Netlify Function에서 사용하며, 비밀키를 URL에 포함하지 않습니다.
 
    | Key | Value |
    |---|---|
@@ -132,7 +132,7 @@ Google Apps Script **프로젝트 설정 → 스크립트 속성**에 `SUB_NOTE_
 
 ## 4. GitHub Pages (선택)
 
-`docs/github-pages.workflow.yml`을 `.github/workflows/deploy-pages.yml`로 복사하여 커밋한 뒤, 저장소 **Settings → Pages → Build and deployment → GitHub Actions**로 설정합니다. GitHub Pages는 정적 웹사이트만 배포하며 Apps Script는 별도로 필요합니다. GitHub Free의 비공개 저장소에서는 Pages가 지원되지 않을 수 있으므로 **Netlify 경로를 우선** 추천합니다. 필요하면 GitHub **Actions variables**에 `SUBSCRIPTION_API_URL`을 등록하고 재배포하세요. Project Pages 경로는 `/subscriptionnote/`입니다.
+`docs/github-pages.workflow.yml`을 `.github/workflows/deploy-pages.yml`로 복사하여 커밋한 뒤, 저장소 **Settings → Pages → Build and deployment → GitHub Actions**로 설정합니다. GitHub Pages는 정적 웹사이트만 배포하며 Apps Script는 별도로 필요합니다. GitHub Free의 비공개 저장소에서는 Pages가 지원되지 않을 수 있으므로 **Netlify 경로를 우선** 추천합니다. GitHub Pages에서는 로컬 시연만 지원합니다. 서버 연동에는 Netlify Function이 필요합니다. Project Pages 경로는 `/subscriptionnote/`입니다.
 
 ## 5. 기능별 성공 기준
 
@@ -159,7 +159,7 @@ Google Apps Script **프로젝트 설정 → 스크립트 속성**에 `SUB_NOTE_
 
 ## 6. 보안·데이터·범위
 
-- 수업용 프로토타입이며 **실제 계정 로그인/인증을 구현하지 않았습니다.** 브라우저의 `ownerKey`는 인증이 아니고, 현재 JSONP GET API는 정식 상용 서비스에 적합하지 않습니다. 실제 이메일/구독정보 등 민감한 데이터를 저장하지 마세요.
+- 수업용 프로토타입이며 **실제 계정 로그인/인증을 구현하지 않았습니다.** 브라우저의 `ownerKey`는 인증이 아니고, v4 POST 전송과 선택적 프록시 비밀키를 사용해도 브라우저 키는 계정 인증이 아니므로 정식 상용 서비스에 적합하지 않습니다. 실제 이메일/구독정보 등 민감한 데이터를 저장하지 마세요.
 - GitHub에는 원본 학생 DB의 개인정보, 발신자 비밀정보, 임시 토큰을 올리지 않습니다. `js/api-config.js`, `dist/`, `.env`는 Git에서 제외했습니다.
 - 기존 가상 할인 3건은 새 테스트 DB 초기화 시 사용되지 않으며, 운영 Sheet에서는 `archived_demo`로 보류되어 있습니다. `approved` 혜택도 이용 전에 공식 조건을 재확인해야 합니다.
 - `SUBSCRIPTION_API_URL`은 Netlify Functions에서 사용됩니다. 브라우저에는 동일 도메인 API 경로만 공개되지만, 원본 Google Apps Script 웹 앱 자체는 여전히 공개 엔드포인트입니다. 웹 앱 URL을 인증 수단으로 생각하지 마세요.
@@ -201,3 +201,7 @@ netlify.toml                  Netlify 설정
 - 코드 확인: `node tests/verified-offers.test.cjs && node tests/offer-matcher.test.cjs && node tests/deploy.test.cjs && node scripts/check-build.cjs`
 
 **데이터 업데이트 프로세스:** 원본 공식 페이지의 가격·자격·기간 확인 → 검증일 기록 → `needs_review`에서 `approved`로 수동 변경 → 사이트 반영. 무단 자동 크롤링 및 자동 승인은 구현하지 않았습니다. 가격은 변동될 수 있고 사용자의 현재 요금제와 실제 혜택이 다를 수 있습니다. `docs/OFFICIAL_OFFERS_2026-11-21.md`에 출처 및 판단 근거를 적었습니다.
+
+## v4 배포 및 검증
+
+기존 운영 환경 업데이트는 [v4 배포 가이드](docs/V4_RELEASE.md)를 먼저 확인하세요. 새 백엔드를 먼저 배포한 뒤 프론트엔드를 배포합니다. `node scripts/benchmark-optimizer.cjs`로 합성 후보 그래프의 전수 탐색/가지치기 비교를 재현할 수 있습니다.

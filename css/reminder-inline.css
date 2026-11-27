@@ -23,3 +23,8 @@
 .reminder-inline input[type="checkbox"]{appearance:auto;-webkit-appearance:checkbox;box-sizing:border-box;width:18px;height:18px;accent-color:#315de8;background:transparent;border:0;flex:none}
 .reminder-inline input[type="checkbox"]:focus-visible{outline:2px solid #315de8;outline-offset:3px}
 #retry-reminder-btn{margin-bottom:10px}
+
+.reminder-history{margin-top:16px;border-top:1px solid #dce5f2;padding-top:12px}
+.reminder-history summary{cursor:pointer;font-weight:600}
+.reminder-history-entry{display:block;padding:8px 0;border-bottom:1px solid #e4ebf5;overflow-wrap:anywhere}
+.reminder-history-entry small{display:block;color:#657894}

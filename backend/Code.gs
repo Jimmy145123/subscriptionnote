@@ -49,6 +49,7 @@ function doGet(e) {
     var result;
 
     try {
+        if (PropertiesService.getScriptProperties().getProperty("SUB_NOTE_PROXY_SECRET") && p.action !== "ping") throw new Error("POST proxy required");
         result = routeRequest_(p);
     } catch (error) {
         result = {
@@ -64,6 +65,23 @@ function doGet(e) {
     return apiResponse_(result, p.callback);
 }
 
+
+// Deploy this version before the v4 frontend. Optional server-only secret disables legacy GET data routes.
+function doPost(e) {
+    try {
+        var raw = e && e.postData && e.postData.contents;
+        if (typeof raw !== 'string' || raw.length > 12000) throw new Error('Invalid request body');
+        var p = JSON.parse(raw);
+        if (!p || typeof p !== 'object' || Array.isArray(p)) throw new Error('Invalid request body');
+        var secret = PropertiesService.getScriptProperties().getProperty('SUB_NOTE_PROXY_SECRET');
+        if (secret && (typeof p.proxySecret !== 'string' || p.proxySecret !== secret)) throw new Error('Unauthorized proxy');
+        delete p.proxySecret;
+        delete p.callback;
+        return apiResponse_(routeRequest_(p));
+    } catch (error) {
+        return apiResponse_({success:false,error:String(error.message || error)});
+    }
+}
 
 /*
  * 요청 분기
@@ -773,6 +791,24 @@ function verifyVisitorLink() {
  * 공개 인증 없는 웹 앱이므로 수업용 데모 이외에 사용하지 마세요.
  */
 // 별칭이 설정되지 않았을 때 개인 메일 주소로 발송하지 않도록 차단합니다.
+function snMailEscape_(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});
+}
+function snMailLayout_(title,content) {
+    return '<!doctype html><html lang="ko"><body style="margin:0;background:#f1f4fa;font-family:Arial,sans-serif;color:#193153">'+
+      '<table role="presentation" width="100%" cellspacing="0" cellpadding="20"><tr><td align="center">'+
+      '<table role="presentation" width="100%" style="max-width:560px;background:#fff;border:1px solid #dce5f2;border-radius:12px" cellspacing="0" cellpadding="24">'+
+      '<tr><td style="background:#18355f;color:white;font-size:22px;font-weight:bold">구독노트</td></tr>'+
+      '<tr><td><h1 style="font-size:22px;margin:0 0 20px">'+snMailEscape_(title)+'</h1>'+content+
+      '<p style="margin:24px 0"><a href="https://subscriptionnote.netlify.app/" style="background:#315de8;color:white;padding:12px 18px;text-decoration:none;border-radius:6px;display:inline-block">내 구독 관리하기</a></p>'+
+      '<p style="font-size:12px;color:#61748d">구독노트 · 수업 프로젝트<br>직접 신청하지 않았다면 이 메일을 무시해 주세요.</p></td></tr></table></td></tr></table></body></html>';
+}
+function snReminderHtml_(name,due,amount) {
+    return snMailLayout_('결제일까지 2일 남았습니다.', '<div style="background:#edf2fa;padding:18px;border-radius:8px">'+
+      '<strong>'+snMailEscape_(name)+'</strong><p>결제 예정일: '+snMailEscape_(due)+'</p><p style="font-size:24px;font-weight:bold">'+snMailEscape_(amount)+'원</p></div>'+
+      '<p>알림 수신을 원하지 않으면 구독 수정 화면에서 해제할 수 있습니다.</p>');
+}
+
 function sendSubscriptionEmail_(mail) {
     var aliases = GmailApp.getAliases().map(function(alias) {
         return String(alias).trim().toLowerCase();
@@ -906,6 +942,16 @@ function routeReminderSettings_(p, db) {
         return {success:true,configured:!!current,enabled:!!current&&current.enabled==='yes',
             maskedEmail:current?reminderMaskedEmail_(current.email):''};
     }
+    if (p.action === 'readReminderHistory') {
+        var subSheet=db.getSheetByName('subscriptions'), logSheet=db.getSheetByName('reminder_log');
+        if(!subSheet||!logSheet) throw new Error('알림 이력 시트가 없습니다.');
+        checkHeaders_(subSheet,SUB_COLS);checkHeaders_(logSheet,REMINDER_LOG_COLS);
+        var mine=Object.create(null);
+        getAllSubscriptions_(subSheet).forEach(function(s){if(s.ownerKey===ownerKey)mine[s.id]=s.name;});
+        var entries=logSheet.getLastRow()>1?logSheet.getRange(2,1,logSheet.getLastRow()-1,5).getValues():[];
+        entries=entries.map(function(r){return [String(r[0]),String(r[1]),snDiscountDate_(r[2]),Object.prototype.toString.call(r[3])==='[object Date]'?Utilities.formatDate(r[3],REMINDER_TZ,'yyyy-MM-dd HH:mm:ss'):String(r[3]),String(r[4])];});
+        return {success:true,data:entries.filter(function(r){return Object.prototype.hasOwnProperty.call(mine,r[1]) && r[0]===reminderMessageKey_({id:r[1],ownerKey:ownerKey},r[2]);}).slice(-20).reverse().map(function(r){return {name:mine[r[1]],dueDate:r[2],sentAt:r[3],status:r[4]};})};
+    }
     if (p.action === 'disableReminder') {
         var lock=LockService.getScriptLock();
         lock.waitLock(20000);
@@ -948,6 +994,7 @@ function routeReminderSettings_(p, db) {
                 subject:'[구독노트] 결제 알림 이메일 인증번호',
                 body:'구독노트 결제일 2일 전 알림을 신청하셨습니다.\n인증번호: '+code+
                     '\n유효시간: 10분\n직접 신청한 것이 아니라면 이 이메일을 무시해 주세요.',
+                htmlBody:snMailLayout_('이메일 인증번호', '<p>아래 6자리 번호를 10분 안에 입력해 주세요.</p><p style="font-size:32px;font-weight:bold;letter-spacing:6px">'+snMailEscape_(code)+'</p>'),
                 name:'구독노트'});
             cache.put(key,JSON.stringify({email:email,codeHash:codeHash,attempts:0,expiresAt:Date.now()+REMINDER_VERIFY_TTL*1000}),REMINDER_VERIFY_TTL);
             cache.put('cool_'+ownerKey,'1',60);
@@ -1020,7 +1067,10 @@ function nextOccurrenceOnOrAfter_(baseIso,cycle,targetIso) {
 }
 
 function reminderMessageKey_(item,dueDate) {
-    // Retain the existing key format so prior production logs still deduplicate.
+    return reminderHash_('v4|'+String(item.ownerKey)+'|'+String(item.id)+'|'+String(dueDate));
+}
+function legacyReminderMessageKey_(item,dueDate) {
+    // Keep existing delivery reservations valid during migration.
     return reminderHash_(String(item.id)+'|'+String(dueDate));
 }
 
@@ -1069,7 +1119,7 @@ function processDailyReminders_(dryRun) {
             var due=nextOccurrenceOnOrAfter_(String(s.nextDate),s.cycle,dueDay);
             if(due!==dueDay){result.skipped++;return;}
             var key=reminderMessageKey_(s,due);
-            if(sent[key]){result.skipped++;return;}
+            if(sent[key]||sent[legacyReminderMessageKey_(s,due)]){result.skipped++;return;}
             result.eligible++;
             if(dryRun){sent[key]=true;return;}
             if(attempted>=25){result.skipped++;result.capBlocked++;return;}
@@ -1092,6 +1142,7 @@ function processDailyReminders_(dryRun) {
                         '결제 예정일: '+due+'\n예정 금액: '+amountText+'원\n\n'+
                         '알림을 원하지 않으면 구독노트의 [구독 등록/수정] 화면에서 해제할 수 있습니다.\n'+
                         '이 메일은 사용자가 직접 인증하고 신청한 결제 알림입니다.',
+                    htmlBody:snReminderHtml_(name,due,amountText),
                     name:'구독노트'
                 });
                 log.getRange(logRow,5).setValue('sent');
