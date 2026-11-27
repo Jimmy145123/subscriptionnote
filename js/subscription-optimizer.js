@@ -7,16 +7,25 @@
   'use strict';
   const PROFILES={
     spotify:[['offline','음악 및 오프라인 다운로드 필수'],['online','온라인 음악 감상만 필요 (다운로드 불필요)']],
-    netflix:[['ads','광고형 허용 (콘텐츠·기기 제한 수용)']],
-    'youtube-premium':[['lite','Lite의 영상 범위만 필요 (음악·Shorts 등 제한 수용)']],
+    netflix:[['ads','광고형 허용 (콘텐츠·기기 제한 수용)'],['standard','스탠다드 이상 (무광고·FHD·동시 2대)'],['premium','프리미엄 필수 (4K·동시 4대)']],
+    'youtube-premium':[['lite','Lite의 영상 범위만 필요 (음악·Shorts 등 제한 수용)'],['full','Premium 전체 기능 유지, 결제 경로 변경 허용']],
     disney:[['standard','유독 가입·연동 가능 / 스탠다드 기능이면 충분'],['premium','유독 가입·연동 가능 / 프리미엄 기능 필수'],['annual-standard','스탠다드 기능 충족 / 공식 연간 결제 전환 가능'],['annual-premium','프리미엄 기능 유지 / 공식 연간 결제 전환 가능']],
     nintendoonline:[['annual-personal','기본 개인 플랜(추가팩 제외) 연간 전환 가능']],
     pcgamepass:[['pc','PC Game Pass 이용권이면 충분']],
     naverplus:[['membership','네이버플러스 멤버십 유지']]
   };
+  // Explicit per-product confirmations, not a blanket student flag.
+  const EDUCATION={notion:'catalog-v42-notion-education',figma:'catalog-v42-figma-edu',githubcopilot:'catalog-v42-copilot-student',jetbrains:'catalog-v42-jetbrains-edu',autodesk:'catalog-v42-autodesk-edu',github:'catalog-v43-github-pro-edu',termius:'catalog-v43-termius-edu',unity:'catalog-v43-unity-edu'};
+  Object.keys(EDUCATION).forEach(k=>{PROFILES[k]=[['edu','공식 교육 플랜 자격·기능·사용 목적 및 12개월 무료 유지 가능 확인']];});
+  const CARDS=[
+    {key:'kb',id:'catalog-v43-kb-need-pay',name:'KB NEED Pay',rate:30,perCharge:3000,cap:5000,services:['netflix','youtube-premium','disney','tving','wavve','spotify','naverplus','kurly','baeminclub']},
+    {key:'shinhan',id:'catalog-v43-shinhan-subscribe',name:'신한 구독 좋아요',rate:100,perCharge:Infinity,cap:20000,services:['netflix','youtube-premium','disney','tving','watcha','wavve','melon','genie','millie','ridiselect','coupangwow','naverplus','yogipass','tworld','laundry']}
+  ];
+  const DIRECT_SWITCHES=new Set(['verified-spotify-student','verified-spotify-basic','verified-netflix-ads']);
+  function cardSupported(name){return CARDS.some(c=>c.services.includes(Matcher.normalizedService(name)));}
   const KEEP='keep';
   const MAX_ROWS=30;
-  function profiles(name){return PROFILES[Matcher.normalizedService(name)]||[];}
+  function profiles(name){const k=Matcher.normalizedService(name);return Object.prototype.hasOwnProperty.call(PROFILES,k)?PROFILES[k]:[];}
   function annualCost(row){
     if(!row||!(typeof row.amount==='number'||(typeof row.amount==='string'&&row.amount.trim()!==''))||!['monthly','yearly'].includes(row.cycle)) return null;
     const n=Number(row.amount);
@@ -47,11 +56,12 @@
       const status=Health.evaluate(ref,monitor,today);
       return status==='ok'?'현재 혜택 목록과 검증 스냅샷 불일치 또는 미등록':healthReason[status]||'공식 데이터 확인 필요';
     }
-    function add(indices,annual,title,sources,detail,kind){
+    function add(indices,annual,title,sources,detail,kind,extra={}){
       if(!Number.isSafeInteger(annual)||annual<0)return;
       const replaced=indices.reduce((n,i)=>n+costs[i],0);
       if(kind!=='keep'&&annual>=replaced)return false; // nonnegative independent costs: no reason to replace at equal/higher price
-      options.push({indices,annual,title,sources,detail,kind,mask:indices.reduce((m,i)=>m|bit(i),0n)});return true;
+      const upfront=sources.some(o=>['annual_exact','annual_prepaid'].includes(o.priceModel))?annual:0;
+      options.push({indices,annual,title,sources,detail,kind,upfront,...extra,mask:indices.reduce((m,i)=>m|bit(i),0n)});return true;
     }
     rows.forEach((r,i)=>add([i],costs[i],r.name+' 유지',[], '등록한 결제액 유지','keep'));
     const selected=(i,allowed)=>count[keys[i]]===1&&allowed.includes(modes[i]);
@@ -78,6 +88,12 @@
     rows.forEach((r,i)=>{
       if(count[keys[i]]>1){notes.push(r.name+': 동일 서비스 복수 등록은 각각 유지합니다.');return;}
       if(!profiles(r.name).length){notes.push(r.name+': 현재 최적화 지원 범위 밖이므로 기존 결제액을 유지합니다.');return;}
+      if(Object.prototype.hasOwnProperty.call(EDUCATION,keys[i])){
+        const id=EDUCATION[keys[i]],o=approved.get(id);
+        if(!selected(i,['edu']))diagnose(i,id,'교육 플랜의 사용 목적·기능·자격 및 12개월 무료 유지 미확인');
+        else if(!o||o.validUntil)diagnose(i,id,unavailable(id));
+        else if(!add([i],0,o.title,[o],o.conditions+' · 자격 및 무료 이용이 12개월 유지된다고 확인한 경우','switch'))diagnose(i,id,'현재 비용보다 저렴하지 않음');
+      }
       if(keys[i]==='spotify'){
         standalone(i,'verified-spotify-student','plan_switch',['online','offline'],null,cfg.studentConfirmed===true);
         standalone(i,'verified-spotify-basic','plan_switch',['online']);
@@ -110,10 +126,41 @@
       for(const v of variants) if(add([naver,i],v.annual,'네이버플러스 + '+o.title.split('에서 ').pop(),[o,...v.sources],v.label+' · 콘텐츠 1종 선택 · '+o.conditions,'bundle'))added=true;
       if(!added)diagnose(i,b[0],'현재 결제액보다 저렴하지 않음');
     });
-    const {best,chosen,visited,pruned}=searchExactCover(rows.length,options,baseline,true);
+    // Contract is a separate consent from annual prepayment. Never combine partner billing with card discounts.
+    const yt=keys.indexOf('youtube-premium'), nf=keys.indexOf('netflix'), doubleId='catalog-v43-uplus-double';
+    if(yt>=0&&nf>=0&&count['youtube-premium']===1&&count.netflix===1){
+      const o=approved.get(doubleId), prices={ads:18900,standard:24400,premium:26900};
+      const price=Object.prototype.hasOwnProperty.call(prices,modes[nf])?prices[modes[nf]]:null;
+      if(cfg.contractConfirmed===true&&selected(yt,['lite','full'])&&price&&o&&!o.validUntil){
+        add([yt,nf],price*12,'유독 Netflix + YouTube Premium',[o],o.conditions+' · 12개월 약정, 매월 결제 · Netflix '+modes[nf]+' · 공식 옵션 가격 확인','bundle',{contract:true});
+      }else diagnose(nf,doubleId,!o?unavailable(doubleId):'12개월 약정·계정 연결·두 서비스 기능 조건 미확인');
+    }
+    // Card limits are the user's available monthly allowance AFTER other charges.
+    // No automatic new card issuance, annual bills, partner bills or duplicate service charges.
+    const caps=CARDS.map(c=>{const n=cfg.cardLimits&&cfg.cardLimits[c.key];return Number.isSafeInteger(n)&&n>0&&n<=(c.key==='shinhan'?(cfg.shinhanTier===20000?20000:12000):c.cap)&&approved.has(c.id)&&!approved.get(c.id).validUntil?n:0;});
+    const direct=cfg.directRows||{};
+    for(const o of options.slice()){
+      if(o.indices.length!==1||o.upfront||o.contract||o.annual%12!==0)continue;
+      const i=o.indices[0];
+      if(direct[i]!==true||count[keys[i]]!==1||rows[i].cycle!=='monthly')continue;
+      if(o.kind!=='keep'&&!(o.kind==='switch'&&o.sources.length===1&&DIRECT_SWITCHES.has(o.sources[0].id)))continue;
+      CARDS.forEach((c,k)=>{
+        if(!caps[k]||!c.services.includes(keys[i]))return;
+        const potential=Math.min(c.perCharge,Math.floor(o.annual/12*c.rate/100));
+        if(potential<=0)return;
+        options.push({...o,kind:o.kind==='keep'?'payment':o.kind,title:o.title+' · '+c.name+' 결제',sources:[...o.sources,approved.get(c.id)],detail:o.detail+' · 직접 월 정기결제, 카드 적용 가능 및 기존 할인 미반영 확인',cardIndex:k,cardName:c.name,potential});
+      });
+    }
+    CARDS.forEach((c,k)=>{if(cfg.cardLimits&&cfg.cardLimits[c.key]>0&&!caps[k])notes.push(c.name+': 공식 출처 또는 입력 한도 확인 필요 (자동 계산 제외)');});
+    const budget=cfg.prepayBudget==null?baseline:cfg.prepayBudget;
+    if(!Number.isSafeInteger(budget)||budget<0)return {status:'invalid_budget'};
+    const {best,chosen,visited,pruned,complete}=searchConstrained(rows.length,options,baseline,caps,budget);
+    const supported=new Set(options.flatMap(o=>o.sources.map(s=>s.id)));
+    const cardSavings=chosen.reduce((sum,o)=>sum+(o.cardAppliedAnnual||0),0);
+    const upfront=chosen.reduce((sum,o)=>sum+(o.upfront||0),0);
     return {status:'ok',baselineAnnual:baseline,optimizedAnnual:best,savingsAnnual:baseline-best,
-      selected:chosen.map(({mask,...rest})=>rest),candidateCount:options.length,visited,pruned,notes,diagnostics,
-      alternatives:options.filter(o=>o.kind!=='keep'&&!chosen.includes(o)).map(({mask,...rest})=>rest)};
+      selected:chosen.map(({mask,...rest})=>rest),candidateCount:options.length,visited,pruned,complete,cardSavings,upfront,supportedOfferCount:supported.size,notes,diagnostics,
+      alternatives:options.filter(o=>o.kind!=='keep'&&o.cardIndex===undefined&&!chosen.some(x=>x.mask===o.mask&&x.title===o.title)).map(({mask,...rest})=>rest)};
   }
   // Same search kernel for real optimizer and bounded synthetic benchmark.
   function searchExactCover(rowCount,options,baseline,optimize=true,limit=2000000){
@@ -138,5 +185,40 @@
     dfs(0n,0,[]);
     return {best,chosen,visited,pruned};
   }
-  return {solve,profiles,annualCost,KEEP,MAX_ROWS,searchExactCover};
+  // Exact constrained set partition. Each monthly recurring card transaction consumes
+  // a shared remaining cap once; no two cards can pay the same candidate.
+  // All net incremental costs are nonnegative. Relaxing caps/budget gives a valid lower bound.
+  function searchConstrained(rowCount,options,baseline,caps=[],budget=baseline,limit=150000){
+    const full=(1n<<BigInt(rowCount))-1n,bit=i=>1n<<BigInt(i);
+    const optimistic=o=>o.annual-12*Math.min(o.potential||0,caps[o.cardIndex]||0);
+    const byRow=Array.from({length:rowCount},(_,i)=>options.filter(o=>o.indices.includes(i)).sort((a,b)=>optimistic(a)-optimistic(b)||b.indices.length-a.indices.length));
+    const lower=byRow.map(opts=>Math.min(...opts.map(o=>Math.floor(optimistic(o)/o.indices.length))));
+    let best=baseline,chosen=options.filter(o=>o.kind==='keep'&&o.cardIndex===undefined),visited=0,pruned=0,complete=true;
+    const memo=new Map();
+    function dfs(mask,cost,remaining,used,path){
+      if(!complete)return;
+      if(++visited>limit){complete=false;return;}
+      if(cost>=best){pruned++;return;}
+      if(mask===full){best=cost;chosen=path.slice();return;}
+      let bound=cost,i=-1;
+      for(let j=0;j<rowCount;j++)if(!(mask&bit(j))){if(i<0)i=j;bound+=lower[j];}
+      if(bound>=best){pruned++;return;}
+      const key=mask.toString()+'|'+remaining.join(',')+'|'+used;
+      if(memo.has(key)&&memo.get(key)<=cost){pruned++;return;}
+      memo.set(key,cost);
+      for(const o of byRow[i]){
+        const nextUsed=used+(o.upfront||0);
+        if((mask&o.mask)||nextUsed>budget){pruned++;continue;}
+        const next=remaining.slice();let discount=0;
+        if(o.cardIndex!==undefined){discount=Math.min(next[o.cardIndex],o.potential||0);if(!discount)continue;next[o.cardIndex]-=discount;}
+        const applied=12*discount;
+        path.push({...o,grossAnnual:o.annual,annual:o.annual-applied,cardAppliedAnnual:applied});
+        dfs(mask|o.mask,cost+o.annual-applied,next,nextUsed,path);path.pop();
+        if(!complete)break;
+      }
+    }
+    dfs(0n,0,caps.slice(),0,[]);
+    return {best,chosen,visited,pruned,complete};
+  }
+  return {solve,profiles,annualCost,KEEP,MAX_ROWS,searchExactCover,searchConstrained,cardSupported};
 });
