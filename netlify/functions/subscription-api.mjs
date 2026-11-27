@@ -20,7 +20,7 @@ const ALLOWED_TABLES = new Set([
   'discount_offers', 'discount_reports'
 ]);
 
-function reply(payload, callback, status = 200) {
+function reply(payload, callback, status = 200, upstreamMs) {
   const json = JSON.stringify(payload).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
   const isJsonp = !!callback && CALLBACK_PATTERN.test(callback);
   return new Response(isJsonp ? `${callback}(${json});` : json, {
@@ -30,6 +30,7 @@ function reply(payload, callback, status = 200) {
       'cache-control': 'no-store, max-age=0',
       'x-content-type-options': 'nosniff',
       'referrer-policy': 'no-referrer',
+      ...(Number.isFinite(upstreamMs)?{'server-timing':`apps_script;dur=${Math.max(0,upstreamMs).toFixed(1)}`}:{}),
     }
   });
 }
@@ -75,6 +76,7 @@ export default async function handler(request) {
   // Server-side HTTP fetch avoids Google multi-login redirects in the user's browser.
   // A request with callback is deliberately forwarded as JSON, then rewrapped safely.
   let result;
+  const upstreamStart=performance.now();
   try {
     const response = await fetch(upstreamUrl, {
       method:isPost?'POST':'GET',
@@ -97,5 +99,5 @@ export default async function handler(request) {
   } catch (e) {
     return error('Apps Script 서버에 연결할 수 없습니다. 배포 및 접근 권한을 확인하세요.',502);
   }
-  return reply(result,callback);
+  return reply(result,callback,200,performance.now()-upstreamStart);
 }

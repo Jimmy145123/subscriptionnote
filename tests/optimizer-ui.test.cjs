@@ -7,8 +7,8 @@ const src=f=>fs.readFileSync('js/'+f,'utf8');
 const current='2026-11-25T03:00:00Z';
 class FixedDate extends Date {constructor(...a){super(...(a.length?a:[current]));}static now(){return Date.parse(current);}}
 const flush=()=>new Promise(r=>setImmediate(r));
-function makePage({online=false,fail=false,hold=false}={}){
-  let profiles=[],ctx,pending=[],calls=0;
+function makePage({online=false,fail=false,hold=false,holdMonitor=false}={}){
+  let profiles=[],ctx,pending=[],calls=0,finishMonitor;
   const elements={};
   function element(id){
     let text='',markup='';const events={};
@@ -21,13 +21,14 @@ function makePage({online=false,fail=false,hold=false}={}){
   const rows=[{id:'a',name:'Spotify',amount:11990,cycle:'monthly'},{id:'b',name:'넷플릭스',amount:13500,cycle:'monthly'},{id:'c',name:'네이버플러스',amount:4900,cycle:'monthly'}];
   const head={appendChild(script){calls++;script.parentNode=head;const u=new URL(script.src,'https://example.test');const callback=u.searchParams.get('callback'),table=u.searchParams.get('table');const complete=()=>ctx[callback](fail?{success:false,error:'mock failure'}:{success:true,data:table==='subscriptions'?rows:ctx.SubscriptionNoteOfficialOffers.filter(o=>o.status==='approved')});if(hold)pending.push(complete);else queueMicrotask(complete);},removeChild(){}};
   const document={getElementById:id=>elements[id]||null,querySelectorAll:q=>q==='[data-optimizer-row]'?profiles:[],createElement:()=>({}),head};
-  ctx=vm.createContext({document,Date:FixedDate,URL,URLSearchParams,Intl,AbortSignal,crypto:crypto.webcrypto,localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},fetch:async()=>({ok:true,json:async()=>({schemaVersion:1,checkedAt:'2026-11-25',sources:{}})}),setTimeout,clearTimeout,Math,console});ctx.window=ctx;ctx.SUBSCRIPTION_API_URL=online?'/mock':'';
+  ctx=vm.createContext({document,Date:FixedDate,URL,URLSearchParams,Intl,AbortSignal,crypto:crypto.webcrypto,localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},fetch:async()=>{if(holdMonitor)await new Promise(resolve=>finishMonitor=resolve);return {ok:true,json:async()=>({schemaVersion:1,checkedAt:'2026-11-25',sources:{}})};},setTimeout,clearTimeout,Math,console});ctx.window=ctx;ctx.SUBSCRIPTION_API_URL=online?'/mock':'';
   ctx.SubscriptionNoteRequest=(_endpoint,{table})=>new Promise((resolve,reject)=>{calls++;const complete=()=>fail?reject(Error('mock failure')):resolve({success:true,data:table==='subscriptions'?rows:ctx.SubscriptionNoteOfficialOffers.filter(o=>o.status==='approved')});if(hold)pending.push(complete);else queueMicrotask(complete);});
   for(const f of ['offer-matcher.js','verified-offers.js','offer-health.js','subscription-optimizer.js','discounts.js'])vm.runInContext(src(f),ctx,{filename:f});
-  return {e:id=>elements[id],profiles:()=>profiles,storage,finish(){hold=false;fail=false;pending.splice(0).forEach(f=>f());},allow(){fail=false;},calls:()=>calls};
+  return {e:id=>elements[id],profiles:()=>profiles,storage,finishMonitor(){finishMonitor();},finish(){hold=false;fail=false;pending.splice(0).forEach(f=>f());},allow(){fail=false;},calls:()=>calls};
 }
 function result(p,expected){assert.match(p.e('optimizer-result').innerHTML,new RegExp(expected+'원'));}
 (async()=>{
+ const concurrent=makePage({online:true,holdMonitor:true});await flush();assert.equal(concurrent.calls(),2,'DB reads must start before monitor finishes');assert.equal(concurrent.e('optimizer-run').disabled,true);concurrent.finishMonitor();await flush();assert.equal(concurrent.profiles().length,3);
  const p=makePage({online:true,hold:true});await flush();
  p.e('optimizer-demo').click();result(p,'10,500');assert.equal(p.profiles()[0].value,'offline');
  p.e('optimizer-naver').checked=false;p.e('optimizer-naver').fire('change');p.e('optimizer-run').click();result(p,'24,000');

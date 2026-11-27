@@ -9,7 +9,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
  const body={action:'verifyReminderCode',table:'reminder_settings',ownerKey:'a'.repeat(32),code:'123456'};
  const post=(v,headers={})=>new Request(endpoint,{method:'POST',headers:{'content-type':'application/json',origin,...headers},body:JSON.stringify(v)});
  try{
-  assert.equal((await handler(post(body))).status,200);assert.equal(calls[0].init.method,'POST');assert.equal(calls[0].url,process.env.SUBSCRIPTION_API_URL);assert.equal(JSON.parse(calls[0].init.body).proxySecret,'test-only-secret');assert.equal(JSON.parse(calls[0].init.body).code,'123456');
+  const timed=await handler(post(body));assert.equal(timed.status,200);assert.match(timed.headers.get('server-timing'),/^apps_script;dur=\d+\.\d$/);assert.equal(calls[0].init.method,'POST');assert.equal(calls[0].url,process.env.SUBSCRIPTION_API_URL);assert.equal(JSON.parse(calls[0].init.body).proxySecret,'test-only-secret');assert.equal(JSON.parse(calls[0].init.body).code,'123456');
   assert.equal((await handler(new Request(endpoint+'?action=read&table=subscriptions'))).status,405);
   assert.equal((await handler(post(body,{origin:'https://other.test'}))).status,403);
   assert.equal((await handler(post({...body,proxySecret:'bad'}))).status,400);

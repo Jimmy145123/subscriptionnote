@@ -33,6 +33,7 @@ jobs:
           node tests/live-api-check.test.cjs
           node tests/proxy-api.test.cjs
           node tests/v4-transport.test.cjs
+          node tests/v41-performance.test.cjs
           node scripts/benchmark-optimizer.cjs
           node tests/deploy.test.cjs
           node tests/offer-health.test.cjs

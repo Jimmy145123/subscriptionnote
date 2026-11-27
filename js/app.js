@@ -15,7 +15,9 @@
   // No API URL = local-only demo. When an API URL is configured, never silently
   // fall back to local writes if the remote server fails.
   const LOCAL_DEMO = !API_URL;
-  let state = loadLocalPreview();
+  let state = LOCAL_DEMO ? loadLocalPreview() : [];
+  let loading = !LOCAL_DEMO;
+  let cachedPreview = false;
   let chart = null;
   let reminderUi = null;
 
@@ -98,22 +100,45 @@
   }
 
   function status(text, online) {
+    const banner=document.getElementById('connection-progress');
+    if(banner){
+      banner.hidden=online||LOCAL_DEMO;
+      banner.classList.toggle('connection-error',!loading);
+      banner.querySelector('span').textContent=loading?(cachedPreview?'최근 조회 정보 표시 중 · 서버에서 최신 정보를 확인하고 있습니다.':'Google Sheets에서 구독 정보를 불러오는 중입니다.'):(cachedPreview?'연결 실패 · 최근 조회 정보입니다. 최신 정보 확인 및 변경은 연결 후 가능합니다.':'연결 실패 · 구독 정보를 확인할 수 없습니다.');
+      banner.querySelector('button').hidden=loading;
+    }
+    const form=document.getElementById('subscription-form');
+    if(form&&!LOCAL_DEMO){
+      form.querySelector('[type="submit"]').disabled=!online;
+      if(document.body.getAttribute('data-page')==='edit')form.classList.toggle('hidden',!online);
+    }
     document.querySelectorAll('.demo-tag').forEach(el => {
       el.innerHTML = '<span class="status-dot"></span> ' + escapeHTML(text);
       el.title = online ? 'Google Sheets subscriptions 탭과 연결됨' : 'Google Sheets 연결 상태를 확인하세요';
       el.classList.toggle('backend-connected', !!online);
-      el.classList.toggle('backend-disconnected', !online);
+      el.classList.toggle('backend-disconnected', !online && !loading);
+      el.classList.toggle('backend-loading', loading);
     });
     document.querySelectorAll('.db-notice').forEach(el => {
       el.textContent = online
         ? 'Google Sheets 연동됨: 이 브라우저 키로 저장한 구독만 표시합니다. 이메일 알림은 이메일 인증 후 일일 트리거로 발송합니다. 로그인 인증은 아직 구현되지 않았습니다.'
         : (LOCAL_DEMO
           ? '로컬 시연 모드: 이 브라우저에만 구독이 저장됩니다. Google Sheets 저장, 이메일 알림 및 다른 기기와의 동기화는 제공하지 않습니다.'
-          : 'Google Sheets 연결 실패: 서버가 복구되기 전에는 변경할 수 없습니다. 기존 로컬 정보는 미리보기만 표시됩니다.');
+          : loading ? 'Google Sheets 최신 정보를 확인하고 있습니다.' : 'Google Sheets 연결 실패: 서버가 복구되기 전에는 변경할 수 없습니다.');
     });
   }
 
   function renderDashboard() {
+    if(!LOCAL_DEMO&&!connected&&!cachedPreview){
+      ['monthly-spend','active-count','due-count','hero-next-date'].forEach(id=>document.getElementById(id).textContent='—');
+      document.getElementById('hero-next-name').textContent=loading?'결제 정보를 불러오는 중':'결제 정보를 확인할 수 없습니다.';
+      document.getElementById('hero-next-detail').textContent='';
+      const msg=loading?'구독 정보를 불러오는 중입니다.':'서버 연결 후 확인할 수 있습니다.';
+      document.getElementById('upcoming-list').innerHTML='<div class="empty-state">'+msg+'</div>';
+      document.getElementById('dashboard-subscription-rows').innerHTML='<tr><td colspan="5" class="empty-state">'+msg+'</td></tr>';
+      if(chart){chart.destroy();chart=null;}
+      return;
+    }
     const spend = state.reduce((sum, s) => sum + monthlyAmount(s), 0);
     const upcoming = state.map(s => ({s, d: nextBill(s)})).filter(x => x.d).sort((a, b) => a.d - b.d);
     const due = upcoming.filter(x => diffDays(x.d) <= 7);
@@ -128,7 +153,7 @@
       '<div class="bill-row">' + serviceLogo(x.s, 'bill-logo') + '<div class="bill-main"><strong>' + escapeHTML(x.s.name) + '</strong><small>' + fmt(x.d) + ' · ' + cycleLabel(x.s) + '</small></div><div class="bill-amount">' + money(x.s.amount) + '<small>' + (diffDays(x.d) === 0 ? '오늘' : diffDays(x.d) + '일 후') + '</small></div></div>'
     ).join('') : '<div class="empty-state">결제 일정이 없습니다.</div>';
     document.getElementById('dashboard-subscription-rows').innerHTML = state.length ? state.slice(0, 5).map(s =>
-      '<tr><td><div class="service-cell">' + serviceLogo(s, 'service-icon') + '<div><span class="service-name">' + escapeHTML(s.name) + '</span><span class="service-sub">' + (s.source === 'demo' ? '시연 예시' : '직접 등록') + '</span></div></div></td><td>' + escapeHTML(s.category) + '</td><td>' + money(s.amount) + ' / ' + cycleLabel(s) + '</td><td>' + fmt(nextBill(s)) + '</td><td><a class="table-link" href="edit-product.html?id=' + encodeURIComponent(s.id) + '">수정</a></td></tr>'
+      '<tr><td><div class="service-cell">' + serviceLogo(s, 'service-icon') + '<div><span class="service-name">' + escapeHTML(s.name) + '</span><span class="service-sub">' + (s.source === 'demo' ? '시연 예시' : '직접 등록') + '</span></div></div></td><td>' + escapeHTML(s.category) + '</td><td>' + money(s.amount) + ' / ' + cycleLabel(s) + '</td><td>' + fmt(nextBill(s)) + '</td><td>' + (connected||LOCAL_DEMO?'<a class="table-link" href="edit-product.html?id=' + encodeURIComponent(s.id) + '">수정</a>':'조회 전용') + '</td></tr>'
     ).join('') : emptyTable(5);
     const values = CATEGORIES.map(c => Math.round(state.filter(s => s.category === c).reduce((sum, s) => sum + monthlyAmount(s), 0)));
     const el = document.getElementById('categoryChart');
@@ -146,11 +171,16 @@
   function renderList() {
     const tbody = document.getElementById('subscription-rows');
     if (!tbody) return;
+    if(!LOCAL_DEMO&&!connected&&!cachedPreview){
+      document.getElementById('list-count').textContent='—';
+      tbody.innerHTML='<tr><td colspan="6" class="empty-state">'+(loading?'구독 정보를 불러오는 중입니다.':'서버 연결 후 확인할 수 있습니다.')+'</td></tr>';
+      return;
+    }
     const q = (document.getElementById('search-input').value || '').trim().toLowerCase();
     const list = state.filter(s => String(s.name).toLowerCase().includes(q));
     document.getElementById('list-count').textContent = list.length + '개 서비스';
     tbody.innerHTML = list.length ? list.map(s =>
-      '<tr><td><div class="service-cell">' + serviceLogo(s, 'service-icon') + '<div><span class="service-name">' + escapeHTML(s.name) + '</span><span class="service-sub">' + (s.source === 'demo' ? '시연 예시' : '직접 등록') + '</span></div></div></td><td>' + escapeHTML(s.category) + '</td><td>' + cycleLabel(s) + '</td><td>' + money(s.amount) + '</td><td>' + fmt(nextBill(s)) + '</td><td><a class="table-link" href="edit-product.html?id=' + encodeURIComponent(s.id) + '">수정</a><button class="table-link danger" data-delete="' + escapeHTML(s.id) + '" type="button" style="background:transparent;border:0;padding:0">삭제</button></td></tr>'
+      '<tr><td><div class="service-cell">' + serviceLogo(s, 'service-icon') + '<div><span class="service-name">' + escapeHTML(s.name) + '</span><span class="service-sub">' + (s.source === 'demo' ? '시연 예시' : '직접 등록') + '</span></div></div></td><td>' + escapeHTML(s.category) + '</td><td>' + cycleLabel(s) + '</td><td>' + money(s.amount) + '</td><td>' + fmt(nextBill(s)) + '</td><td>' + (connected||LOCAL_DEMO?'<a class="table-link" href="edit-product.html?id=' + encodeURIComponent(s.id) + '">수정</a><button class="table-link danger" data-delete="' + escapeHTML(s.id) + '" type="button" style="background:transparent;border:0;padding:0">삭제</button>':'조회 전용') + '</td></tr>'
     ).join('') : '<tr><td colspan="6" class="empty-state">구독 정보가 없습니다.</td></tr>';
   }
 
@@ -308,7 +338,7 @@
     const message = document.getElementById('reminder-message');
     const retryButton = document.getElementById('retry-reminder-btn');
     const state = {loaded:false, verified:false, maskedEmail:'', changing:false, loading:false, loadError:'', busy:false};
-    if (!choice || !details || !statusEl || !retryButton) return {load:async()=>{},isVerified:()=>false};
+    if (!choice || !details || !statusEl || !retryButton) return {load:async()=>{},loadIfSelected:()=>{},isVerified:()=>false};
     function render() {
       details.hidden = !choice.checked;
       retryButton.hidden = !state.loadError || state.loading || !connected;
@@ -451,7 +481,7 @@
     });
     if (location.hash === '#payment-reminder') choice.checked = true;
     render();
-    return {load,isVerified:()=>state.loaded && state.verified && !state.busy};
+    return {load,loadIfSelected:()=>choice.checked?load():render(),isVerified:()=>state.loaded && state.verified && !state.busy};
   }
 
   function renderPage() {
@@ -463,42 +493,52 @@
   async function connect() {
     if (LOCAL_DEMO) {
       connected = false;
+      loading = false;
       status('로컬 시연 모드', false);
       renderPage();
       if (document.body.getAttribute('data-page') === 'edit') setupForm(true);
-      if (reminderUi) reminderUi.load();
+      if (reminderUi) reminderUi.loadIfSelected();
       return;
     }
-    status('DB 연결 중', false);
+    loading=true;
     try {
       ownerKey = ownerToken();
       if (!API_URL) throw new Error('API 주소가 없습니다.');
-      const ping = await api('ping');
-      if (ping.version !== 'subscription-v1') throw new Error('Apps Script가 이전 버전입니다. Code.gs를 교체하고 새 버전으로 배포하세요.');
+      const currentPage=document.body.getAttribute('data-page');
+      const preview=['dashboard','subscriptions'].includes(currentPage)&&window.SubscriptionNoteCache.read(ownerKey);
+      if(preview){state=preview.data;cachedPreview=true;}
+      status(cachedPreview?'최근 조회 · 갱신 중':'DB 연결 중', false);
+      renderPage();
+      // A successful, well-shaped subscription read also proves backend connectivity.
       const result = await api('read');
       if (!Array.isArray(result.data)) throw new Error('서버 응답이 올바르지 않습니다.');
       state = result.data;
+      cachedPreview=false;loading=false;
       connected = true;
       status('Google Sheets 연결됨', true);
       renderPage();
       if (document.body.getAttribute('data-page') === 'edit') setupForm(true);
-      if (reminderUi) reminderUi.load();
+      if (reminderUi) reminderUi.loadIfSelected();
     } catch (e) {
       console.error('Subscription API:', e.message);
       connected = false;
+      loading=false;
       status('DB 연결 실패', false);
       renderPage();
       const msg = document.getElementById('form-message');
       if (msg) msg.textContent = 'DB 연결 대기: ' + e.message;
       notify(e.message);
-      if (reminderUi) reminderUi.load();
+      if (reminderUi) reminderUi.loadIfSelected();
     }
   }
 
   const menu = document.getElementById('mobile-menu');
   if (menu) menu.addEventListener('click', () => document.getElementById('side-nav').classList.toggle('open'));
   const page = document.body.getAttribute('data-page');
-  renderPage(); // Show old local preview only until the server read finishes.
+  const retry=document.getElementById('connection-progress');
+  if(retry)retry.querySelector('button').addEventListener('click',()=>location.reload());
+  if(window.addEventListener)window.addEventListener('pageshow',e=>{if(e.persisted&&!LOCAL_DEMO)location.reload();});
+  renderPage(); // No misleading zero balances or legacy-local rows during remote load.
   if (page === 'subscriptions' && document.getElementById('subscription-rows')) setupList();
   if (page === 'add') setupForm(false);
   connect();

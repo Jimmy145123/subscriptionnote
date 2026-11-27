@@ -277,7 +277,13 @@
     state.live=false;
     actualOffers=selectedOffers(OFFICIAL_ALL);
     refreshActiveData();render();
-    sourceMonitor=await readSourceMonitor();
+    // Static monitor and two independent DB reads can run concurrently.
+    const monitorRequest=readSourceMonitor();
+    const dataRequest=API_URL?(async()=>{
+      ownerKey=ownerToken();
+      return Promise.allSettled([api('read','discount_offers'),api('read','subscriptions',{ownerKey})]);
+    })().then(results=>({results}),error=>({error})):null;
+    sourceMonitor=await monitorRequest;
     setMonitorStatus();
     actualOffers=selectedOffers(OFFICIAL_ALL);
     monitorLoading=false;
@@ -285,8 +291,9 @@
     if(state.simulated)runOptimizer();
     if(API_URL){
       try {
-        ownerKey=ownerToken();
-        const results=await Promise.allSettled([api('read','discount_offers'),api('read','subscriptions',{ownerKey})]);
+        const outcome=await dataRequest;
+        if(outcome.error)throw outcome.error;
+        const results=outcome.results;
         offerDataReady=results[0].status==='fulfilled'&&Array.isArray(results[0].value.data);
         subscriptionsReady=results[1].status==='fulfilled'&&Array.isArray(results[1].value.data);
         if(offerDataReady){
@@ -388,5 +395,6 @@
       render();
     });
   }
+  if(window.addEventListener)window.addEventListener('pageshow',e=>{if(e.persisted&&API_URL)location.reload();});
   load();
 })();

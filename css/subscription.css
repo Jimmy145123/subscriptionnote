@@ -37,3 +37,13 @@
 /* Dashboard shortcut to the second core function */
 .summary-discount-link{font-size:17px;letter-spacing:-.3px;font-weight:800;color:#315de8}
 .summary-discount-link:hover{color:#204ac0}
+
+/* v4.1: explicitly distinguish pending, cached and confirmed remote data. */
+.connection-progress{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:12px 16px;margin:0 0 16px;border:1px solid #dce5f5;border-radius:10px;background:#edf3ff;color:#405b87;font-size:12px;line-height:1.6}
+.connection-progress[hidden],.connection-progress button[hidden]{display:none!important}
+.connection-progress:not(.connection-error) span:before{content:'';display:inline-block;width:12px;height:12px;border:2px solid #b5c5e6;border-top-color:#315de8;border-radius:50%;vertical-align:-2px;margin-right:9px;animation:sn-connect-spin .9s linear infinite}
+.connection-progress.connection-error{background:#fff5e6;border-color:#f0d8ab;color:#795724}
+.demo-tag.backend-loading .status-dot{background:#6386e9;animation:sn-connect-pulse 1.4s ease-in-out infinite}
+@keyframes sn-connect-spin{to{transform:rotate(360deg)}}
+@keyframes sn-connect-pulse{50%{opacity:.35}}
+@media(prefers-reduced-motion:reduce){.connection-progress span:before,.demo-tag.backend-loading .status-dot{animation:none!important}}
