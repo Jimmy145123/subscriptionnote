@@ -207,6 +207,27 @@
     window.crypto.getRandomValues(bytes);
     return 'sub-' + Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
   }
+  function setupServiceSuggestions(form) {
+    const matcher=window.SubscriptionNoteMatching;
+    const input=form.querySelector('#service-name');
+    const list=form.querySelector('#service-suggestions');
+    const hint=form.querySelector('#service-match-hint');
+    if(!matcher||!input||!list||!hint)return;
+    function refresh() {
+      const found=matcher.identify(input.value);
+      const candidates=matcher.suggestions(input.value,12);
+      list.replaceChildren();
+      candidates.forEach(service=>{
+        const option=document.createElement('option');
+        option.value=service.name;
+        option.label=service.aliases.slice(0,3).join(' / ');
+        list.appendChild(option);
+      });
+      hint.textContent=found?'할인 정보 매칭: '+found.name+' · 입력한 이름은 그대로 저장됩니다.':input.value.trim()?'직접 입력 가능 · 정확한 별칭이 없으면 자동 매칭하지 않습니다.':'한글·영문·별칭으로 검색하거나 직접 입력하세요.';
+    }
+    input.addEventListener('input',refresh);
+    refresh();
+  }
   function setupForm(isEdit) {
     const form = document.getElementById('subscription-form');
     if (!form) return;
@@ -217,6 +238,7 @@
       if (!editing) { if (connected) {form.classList.add('hidden'); document.getElementById('edit-not-found').classList.remove('hidden');} return; }
       populateForm(editing);
     }
+    setupServiceSuggestions(form);
     if (!reminderUi) reminderUi = setupInlineReminder(form);
     form.addEventListener('submit', async ev => {
       ev.preventDefault();

@@ -211,8 +211,9 @@
         ? '내 구독 ' + state.subscriptions.length + '개와 관련된 공식 혜택을 우선 확인할 수 있습니다. 적용 자격은 따로 판단합니다.'
         : '등록된 구독이 없어 관련 혜택이 표시되지 않습니다. 구독을 등록하거나 예시로 체험해 보세요.';
     const q = state.search.trim().toLowerCase();
+    const searchKeys=new Set(q?Matcher.suggestions(q,100).map(service=>service.key):[]);
     const items = (state.view === 'mine' ? mine : all).filter(x =>
-      [x.serviceName,x.title,x.benefit,x.conditions].some(v => String(v || '').toLowerCase().includes(q))
+      ([x.serviceName,x.title,x.benefit,x.conditions].some(v => String(v || '').toLowerCase().includes(q)) || searchKeys.has(Matcher.normalizedService(x.serviceName)) || (Array.isArray(x.relatedServiceKeys)&&x.relatedServiceKeys.some(key=>searchKeys.has(key))))
     );
     el('discount-card-grid').innerHTML = items.length ? items.map(offerHTML).join('') :
       '<div class="discount-empty">조건에 맞는 할인 정보가 없습니다.<br>서비스명을 다시 검색하거나 <a href="#discount-report">새 혜택을 제보해 주세요.</a></div>';

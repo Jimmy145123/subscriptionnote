@@ -9,7 +9,8 @@
     spotify:[['offline','음악 및 오프라인 다운로드 필수'],['online','온라인 음악 감상만 필요 (다운로드 불필요)']],
     netflix:[['ads','광고형 허용 (콘텐츠·기기 제한 수용)']],
     'youtube-premium':[['lite','Lite의 영상 범위만 필요 (음악·Shorts 등 제한 수용)']],
-    disney:[['standard','유독 가입·연동 가능 / 스탠다드 기능이면 충분'],['premium','유독 가입·연동 가능 / 프리미엄 기능 필수']],
+    disney:[['standard','유독 가입·연동 가능 / 스탠다드 기능이면 충분'],['premium','유독 가입·연동 가능 / 프리미엄 기능 필수'],['annual-standard','스탠다드 기능 충족 / 공식 연간 결제 전환 가능'],['annual-premium','프리미엄 기능 유지 / 공식 연간 결제 전환 가능']],
+    nintendoonline:[['annual-personal','기본 개인 플랜(추가팩 제외) 연간 전환 가능']],
     pcgamepass:[['pc','PC Game Pass 이용권이면 충분']],
     naverplus:[['membership','네이버플러스 멤버십 유지']]
   };
@@ -67,6 +68,13 @@
       const o=priced(id,model); if(!o){diagnose(i,id,'할인 자격 또는 가격 조건 미충족');return;}
       if(!add([i],o.offerMonthlyKRW*12,o.title,[o],extra||o.conditions,'switch'))diagnose(i,id,'현재 결제액보다 저렴하지 않음');
     }
+    function annualExact(i,id,mode){
+      if(!selected(i,[mode])||cfg.annualConfirmed!==true){diagnose(i,id,'동일 기능 및 연간 선결제 조건 미확인');return;}
+      if(!approved.has(id)){diagnose(i,id,unavailable(id));return;}
+      const o=offer(id,'annual_exact');
+      if(!o||!Number.isSafeInteger(o.offerAnnualKRW)||o.offerAnnualKRW<=0){diagnose(i,id,'연간 가격 확인 불가');return;}
+      if(!add([i],o.offerAnnualKRW,o.title,[o],o.conditions,'switch'))diagnose(i,id,'현재 결제액보다 저렴하지 않음');
+    }
     rows.forEach((r,i)=>{
       if(count[keys[i]]>1){notes.push(r.name+': 동일 서비스 복수 등록은 각각 유지합니다.');return;}
       if(!profiles(r.name).length){notes.push(r.name+': 현재 최적화 지원 범위 밖이므로 기존 결제액을 유지합니다.');return;}
@@ -75,7 +83,10 @@
         standalone(i,'verified-spotify-basic','plan_switch',['online']);
       }
       if(keys[i]==='youtube-premium') standalone(i,'verified-youtube-lite','plan_switch',['lite']);
+      if(keys[i]==='nintendoonline') annualExact(i,'catalog-v42-nintendo-year','annual-personal');
       if(keys[i]==='disney'){
+        if(modes[i]==='annual-standard') annualExact(i,'catalog-v42-disney-standard-year','annual-standard');
+        if(modes[i]==='annual-premium') annualExact(i,'catalog-v42-disney-premium-year','annual-premium');
         standalone(i,'verified-uplus-disney-standard','plan_switch',['standard']);
         standalone(i,'verified-uplus-disney-premium','plan_switch',['standard','premium']);
       }

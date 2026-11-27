@@ -1,0 +1,40 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const m=require('../js/offer-matcher.js'),O=require('../js/subscription-optimizer.js'),H=require('../js/offer-health.js');
+const ctx={window:{}};vm.runInNewContext(fs.readFileSync(require.resolve('../js/verified-offers.js'),'utf8'),ctx);
+const offers=ctx.window.SubscriptionNoteOfficialOffers, added=offers.filter(o=>o.id.startsWith('catalog-v42-'));
+assert.equal(added.length,52);assert.equal(added.filter(o=>o.status==='approved').length,36);assert.equal(added.filter(o=>o.status==='needs_review').length,16);
+assert.equal(new Set(offers.map(o=>o.id)).size,offers.length);
+for(const o of added){assert.ok(m.identify(o.serviceName));assert.ok(o.sourceUrl.startsWith('https://'));assert.equal(o.verifiedAt,'2026-11-27');assert.ok(o.title.length<=100&&o.benefit.length<=200&&o.conditions.length<=500&&o.sourceUrl.length<=450&&o.serviceName.length<=80);}
+for(const a of ['youtube','YouTube Premium','유튜브','유튜브 프리미엄','ＹｏｕＴｕｂｅ Premium','YouTube-Premium Lite'])assert.equal(m.normalizedService(a),'youtube-premium');
+for(const a of ['YouTube Music','유튜브 뮤직','YouTube Music Premium','YouTube Premium scam'])assert.notEqual(m.normalizedService(a),'youtube-premium');
+assert.notEqual(m.normalizedService('Xbox Game Pass Ultimate'),m.normalizedService('PC Game Pass'));
+assert.notEqual(m.normalizedService('Notion AI'),m.normalizedService('Notion'));
+assert.notEqual(m.normalizedService('OpenAI API'),m.normalizedService('ChatGPT'));
+assert.ok(m.suggestions('유튜').some(s=>s.key==='youtube-premium'));
+assert.ok(m.suggestions('유튜').some(s=>s.key==='youtube-music'));
+assert.equal(m.identify('유튜'),null);assert.equal(m.identify('my private subscription'),null);
+assert.ok(m.matches({name:'웨이브'},offers.find(o=>o.id==='catalog-v42-tving-wavve')));
+assert.ok(m.matches({name:'애플뮤직'},offers.find(o=>o.id==='verified-apple-one')));
+const cfg={modes:{0:'annual-personal'},annualConfirmed:true};const rows=[{name:'닌텐도 온라인',amount:5900,cycle:'monthly'}];
+const solve=(r,c,os=offers,monitor=null,today='2026-11-27')=>O.solve(r,os,c,monitor,today);
+assert.equal(solve(rows,cfg).optimizedAnnual,24900);
+assert.equal(solve(rows,{...cfg,annualConfirmed:false}).optimizedAnnual,70800);
+assert.equal(solve(rows,cfg,offers.filter(o=>o.id!=='catalog-v42-nintendo-year')).optimizedAnnual,70800);
+assert.equal(solve(rows,cfg,offers,null,'2026-12-28').optimizedAnnual,70800);
+assert.equal(solve([{name:'Disney+',amount:13900,cycle:'monthly'}],{modes:{0:'annual-premium'},annualConfirmed:true}).optimizedAnnual,139000);
+assert.equal(solve([{name:'Disney+',amount:9900,cycle:'monthly'}],{modes:{0:'annual-standard'},annualConfirmed:true}).optimizedAnnual,99000);
+assert.equal(solve([{name:'Notion Plus',amount:15000,cycle:'monthly'}],{modes:{0:'keep'},annualConfirmed:true}).optimizedAnnual,180000);
+assert.equal(H.filter(added,null,'2026-11-27').length,36);
+// Append script is idempotent, refuses drift before writing, exact columns match frontend.
+const headers=['id','serviceName','title','benefit','conditions','sourceUrl','validUntil','verifiedAt','status'];
+const oldRow=['old','name','title','benefit','condition','https://example.com','','2026-11-21','approved'];
+let grid=[headers.slice(),oldRow.slice()],writes=0;
+const sheet={getLastRow:()=>grid.length,getMaxRows:()=>200,getRange:(r,c,n,k)=>({getValues:()=>grid.slice(r-1,r-1+n).map(a=>a.slice(c-1,c-1+k)),setValues:v=>{writes++;v.forEach((a,i)=>grid[r-1+i]=Array.from(a));}})};
+const c={SUB_NOTE_SHEET_URL:'mock',LockService:{getScriptLock:()=>({waitLock(){},releaseLock(){}})},SpreadsheetApp:{openByUrl:()=>({getSheetByName:()=>sheet}),flush(){}},checkHeaders_:(_s,h)=>assert.deepEqual(Array.from(h),headers),snDiscountDate_:x=>String(x||'').slice(0,10),Logger:{log(){}}};
+vm.createContext(c);vm.runInContext(fs.readFileSync(require.resolve('../backend/DiscountCatalogV42.gs'),'utf8'),c);
+c.appendDiscountCatalogV42();assert.equal(writes,1);assert.deepEqual(grid[1],oldRow);assert.equal(grid.length,54);
+for(let i=0;i<added.length;i++)assert.deepEqual(grid[i+2],headers.map(k=>added[i][k]));
+c.appendDiscountCatalogV42();assert.equal(writes,1);grid[2][8]='needs_review';assert.throws(()=>c.appendDiscountCatalogV42(),/refusing overwrite/);assert.equal(writes,1);
+for(const page of ['add-product.html','edit-product.html']){const html=fs.readFileSync(require.resolve('../'+page),'utf8');assert.ok(html.includes('list="service-suggestions"'));assert.ok(html.includes('id="service-match-hint"'));assert.ok(html.indexOf('js/offer-matcher.js')<html.indexOf('js/app.js'));}
+console.log('PASS: 52 new catalog rows, aliases, cross-service information, exact annual optimization, safe append and UI assets.');

@@ -5,9 +5,10 @@ const matcher = require('../js/offer-matcher.js');
 const script = fs.readFileSync(require('node:path').join(__dirname,'..','js','verified-offers.js'),'utf8');
 const ctx = {window:{}}; vm.runInNewContext(script,ctx);
 const all=ctx.window.SubscriptionNoteOfficialOffers;
-const good=all.filter(x=>x.status==='approved' && !x.isDemo);
-const pending=all.filter(x=>x.status==='needs_review');
-assert.equal(all.length,21); assert.equal(good.length,13); assert.equal(pending.length,8);
+const legacy=all.filter(x=>!x.id.startsWith('catalog-v42-'));
+const good=legacy.filter(x=>x.status==='approved' && !x.isDemo);
+const pending=legacy.filter(x=>x.status==='needs_review');
+assert.equal(legacy.length,21); assert.equal(good.length,13); assert.equal(pending.length,8);
 for(const offer of good){ assert.ok(/^https:\/\//.test(offer.sourceUrl)); assert.equal(offer.verifiedAt,'2026-11-21');}
 assert.equal(matcher.matchingOffers([{name:'유튜브 프리미엄'}],good).length,1);
 assert.ok(matcher.matchingOffers([{name:'Spotify'}],good).length>=3);
