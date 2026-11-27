@@ -192,10 +192,10 @@ netlify.toml                  Netlify 설정
 `js/subscription-optimizer.js`는 기존 구독 유지 및 검증된 대체 요금제·결합 상품을 후보로 생성합니다. 사용자가 명시적으로 허용한 기능 범위와 학생 자격·연간 선결제·네이버플러스 콘텐츠 1종 제한을 적용하고, 연 환산 정수 비용 기준으로 정확한 최소 비용 조합을 탐색합니다. 네이버플러스 결합 후보는 등록한 멤버십과 콘텐츠 구독을 동시에 대체하므로 중복 혜택을 선택할 수 없습니다. 지원되지 않거나 중복 등록된 서비스는 유지합니다. 상세 범위·테스트·데모 절차는 `docs/CORE_IMPLEMENTATION.md` 참고.
 
 - `js/verified-offers.js`: 공식 안내를 확인하고 수동으로 정리한 **가격·조건 스냅샷** 21개. 그중 13개만 `approved`로 표시하고 8개는 `needs_review`로 보류합니다. **실시간 할인 API나 자동 크롤러가 아닙니다.**
-- `discounts.html`: 실제 승인 정보만 목록에 노출; 자신이 등록한 구독명과 매칭합니다. 학생·네이버플러스·U+ VIP·신규회원 조건을 로컬 브라우저에서 선택할 수 있으며 이를 **입력 기반 조건**으로 표시합니다. 가입자격을 자동으로 검증하지 않습니다.
+- `discounts.html`: 실제 승인 정보만 목록에 노출; 자신이 등록한 구독명과 매칭합니다. 학생·네이버플러스 조건은 최적화 영역에서 한 번만 확인하고 U+ VIP·신규회원 조건은 할인 목록에서 따로 선택합니다. 이를 **입력 기반 조건**으로 표시합니다. 실제 확인 상태는 예시 모드와 분리됩니다. 가입자격을 자동으로 검증하지 않습니다.
 - `js/discounts.js`: `plan_switch`와 `annual_prepaid` 요금제에만 사용자 등록 월 환산 금액과 비교한 **차액**을 표시합니다. 기존 개별 혜택 카드의 차액 산정은 공유·묶음·무료체험 및 정확한 가격이 불명확한 항목을 제외합니다. 별도의 Core A 최적화에서는 조건을 확인한 네이버플러스 결합 상품을 포함합니다. 기능이 달라지는 요금제의 경우 경고합니다.
 - **실제 할인 신청은 수행하지 않습니다.** 공식 사이트 링크에서 최종 조건·가격·중복 결제를 확인합니다.
-- Google Apps Script API가 준비되어 있으면 `discount_offers` 시트의 승인 항목으로 바꿔 표시합니다. **이때 정적 목록과 API가 같은 항목 ID를 사용**하면 `verified-offers.js`에 포함된 조건 메타데이터와 자동 매칭됩니다.
+- Google Apps Script API가 준비되어 있으면 `discount_offers` 시트의 승인 항목으로 바꿔 표시합니다. **이때 정적 목록과 API의 항목 ID·내용·검증일이 일치**하면 `verified-offers.js`에 포함된 조건 메타데이터와 자동 매칭됩니다.
 - Google Sheets DB에 접근할 수 없는 조교도 **구독 등록 → 혜택 매칭 → 조건 선택 → 출처 이동**을 직접 실행할 수 있습니다. 알림 메일·제보 등록·클라우드 저장은 별도의 Google Apps Script 설정이 필요합니다.
 - 신규 조교용 독립 시트 생성: `backend/Code.gs`와 `backend/TA_SETUP.gs`를 새 Apps Script에 붙여 넣은 후 `setupNewTaDemoWorkbook()`을 한 번 실행하면 승인 데이터 13건을 넣습니다. **기존 실서비스 시트에 실행하지 마세요.**
 - 코드 확인: `node tests/verified-offers.test.cjs && node tests/offer-matcher.test.cjs && node tests/deploy.test.cjs && node scripts/check-build.cjs`

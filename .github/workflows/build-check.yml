@@ -24,6 +24,8 @@ jobs:
           node tests/offer-matcher.test.cjs
           node tests/verified-offers.test.cjs
           node tests/subscription-optimizer.test.cjs
+          node tests/optimizer-ui.test.cjs
+          node tests/reminder-ui-state.test.cjs
           node tests/backend-reminder.test.cjs
           node tests/backend-reminder-auth.test.cjs
           node tests/backend-discounts.test.cjs

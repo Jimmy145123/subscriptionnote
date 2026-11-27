@@ -20,7 +20,7 @@
     const n=Number(row.amount);
     return Number.isSafeInteger(n)&&n>=0&&n<=100000000?n*(row.cycle==='monthly'?12:1):null;
   }
-  function solve(subscriptions,offers,settings,monitor,today){
+  function solve(subscriptions,offers,settings,monitor,today,catalog){
     const rows=Array.isArray(subscriptions)?subscriptions:[];
     const cfg=settings||{}, modes=cfg.modes||{}, eligible=cfg.eligibility||{};
     if(!rows.length) return {status:'empty'};
@@ -32,12 +32,24 @@
     const approved=new Map(Health.filter(offers,monitor,today).map(o=>[o.id,o]));
     const baseline=costs.reduce((a,b)=>a+b,0), options=[];
     const bit=i=>1n<<BigInt(i);
-    const notes=[];
+    const notes=[], diagnostics=[];
+    const reference=new Map((Array.isArray(catalog)?catalog:(offers||[])).map(o=>[o.id,o]));
+    const healthReason={not_approved:'공식 가격·조건 검토 중',bad_source:'공식 출처 확인 불가',not_verified:'검증일 확인 불가',stale:'수동 검증일 30일 초과',expired:'혜택 유효기간 종료',source_changed:'공식 페이지 변경 또는 접근 장애로 재검토 필요'};
+    function diagnose(i,id,reason){
+      const ref=reference.get(id);
+      diagnostics.push({index:i,id,title:ref?ref.title:id,reason});
+    }
+    function unavailable(id){
+      const ref=reference.get(id);
+      if(!ref)return '지원 데이터 없음';
+      const status=Health.evaluate(ref,monitor,today);
+      return status==='ok'?'현재 혜택 목록과 검증 스냅샷 불일치 또는 미등록':healthReason[status]||'공식 데이터 확인 필요';
+    }
     function add(indices,annual,title,sources,detail,kind){
       if(!Number.isSafeInteger(annual)||annual<0)return;
       const replaced=indices.reduce((n,i)=>n+costs[i],0);
-      if(kind!=='keep'&&annual>=replaced)return; // nonnegative independent costs: no reason to replace at equal/higher price
-      options.push({indices,annual,title,sources,detail,kind,mask:indices.reduce((m,i)=>m|bit(i),0n)});
+      if(kind!=='keep'&&annual>=replaced)return false; // nonnegative independent costs: no reason to replace at equal/higher price
+      options.push({indices,annual,title,sources,detail,kind,mask:indices.reduce((m,i)=>m|bit(i),0n)});return true;
     }
     rows.forEach((r,i)=>add([i],costs[i],r.name+' 유지',[], '등록한 결제액 유지','keep'));
     const selected=(i,allowed)=>count[keys[i]]===1&&allowed.includes(modes[i]);
@@ -47,36 +59,41 @@
       return o;
     };
     const priced=(id,model)=>{const o=offer(id,model);return o&&Number.isSafeInteger(o.offerMonthlyKRW)&&o.offerMonthlyKRW>0?o:null;};
-    function standalone(i,id,model,allowed,extra){
-      if(!selected(i,allowed))return;
-      const o=priced(id,model); if(!o)return;
-      add([i],o.offerMonthlyKRW*12,o.title,[o],extra||o.conditions,'switch');
+    function standalone(i,id,model,allowed,extra,confirmation){
+      if(!selected(i,allowed)){diagnose(i,id,'선택한 필수 기능과 맞지 않거나 요금제 유지 설정');return;}
+      if(confirmation===false){diagnose(i,id,'추가 적용 조건 미확인');return;}
+      if(!approved.has(id)){diagnose(i,id,unavailable(id));return;}
+      const o=priced(id,model); if(!o){diagnose(i,id,'할인 자격 또는 가격 조건 미충족');return;}
+      if(!add([i],o.offerMonthlyKRW*12,o.title,[o],extra||o.conditions,'switch'))diagnose(i,id,'현재 결제액보다 저렴하지 않음');
     }
     rows.forEach((r,i)=>{
       if(count[keys[i]]>1){notes.push(r.name+': 동일 서비스 복수 등록은 각각 유지합니다.');return;}
+      if(!profiles(r.name).length){notes.push(r.name+': 현재 최적화 지원 범위 밖이므로 기존 결제액을 유지합니다.');return;}
       if(keys[i]==='spotify'){
-        if(cfg.studentConfirmed===true) standalone(i,'verified-spotify-student','plan_switch',['online','offline']);
+        standalone(i,'verified-spotify-student','plan_switch',['online','offline'],null,cfg.studentConfirmed===true);
         standalone(i,'verified-spotify-basic','plan_switch',['online']);
       }
       if(keys[i]==='youtube-premium') standalone(i,'verified-youtube-lite','plan_switch',['lite']);
       if(keys[i]==='netflix') standalone(i,'verified-netflix-ads','plan_switch',['ads']);
-      if(keys[i]==='naverplus'&&cfg.annualConfirmed===true) standalone(i,'verified-naverplus-annual','annual_prepaid',['membership'],'연간 선결제 및 해지·환불 조건을 확인한 경우');
+      if(keys[i]==='naverplus') standalone(i,'verified-naverplus-annual','annual_prepaid',['membership'],'연간 선결제 및 해지·환불 조건을 확인한 경우',cfg.annualConfirmed===true);
     });
-    // Naver Plus has exactly one content slot. A bundle replaces BOTH the membership
-    // and one content subscription; disjoint masks forbid using that slot twice.
+    // A Naver content slot covers both rows; two bundles cannot share the membership.
     const naver=keys.indexOf('naverplus');
-    if(cfg.naverConfirmed===true&&eligible.naverPlus==='yes'&&naver>=0&&count.naverplus===1){
+    const bundles={spotify:['verified-naverplus-spotify','online'],netflix:['verified-naverplus-netflix','ads'],pcgamepass:['verified-naverplus-gamepass','pc']};
+    rows.forEach((r,i)=>{
+      const b=bundles[keys[i]];if(!b||count[keys[i]]!==1)return;
+      if(!selected(i,[b[1]])){diagnose(i,b[0],'선택한 필수 기능과 결합 상품 기능이 맞지 않음');return;}
+      if(naver<0||count.naverplus!==1){diagnose(i,b[0],'네이버플러스 구독이 정확히 1건 등록되어 있어야 함');return;}
+      if(cfg.naverConfirmed!==true||eligible.naverPlus!=='yes'){diagnose(i,b[0],'멤버십 가입 및 콘텐츠 변경 조건 미확인');return;}
+      if(!approved.has(b[0])){diagnose(i,b[0],unavailable(b[0]));return;}
+      const o=offer(b[0],'existing_membership');if(!o){diagnose(i,b[0],'결합 상품 적용 조건 미충족');return;}
       const variants=[{annual:costs[naver],sources:[],label:'기존 멤버십 유지'}];
       const annual=priced('verified-naverplus-annual','annual_prepaid');
       if(annual&&cfg.annualConfirmed===true&&selected(naver,['membership'])) variants.push({annual:annual.offerMonthlyKRW*12,sources:[annual],label:'연간 멤버십 전환'});
-      const bundles={spotify:['verified-naverplus-spotify','online'],netflix:['verified-naverplus-netflix','ads'],pcgamepass:['verified-naverplus-gamepass','pc']};
-      rows.forEach((r,i)=>{
-        const b=bundles[keys[i]];if(!b||!selected(i,[b[1]]))return;
-        const o=offer(b[0],'existing_membership');if(!o)return;
-        for(const v of variants) add([naver,i],v.annual,'네이버플러스 + '+o.title.split('에서 ').pop(),[o,...v.sources],v.label+' · 콘텐츠 1종 선택 · '+o.conditions,'bundle');
-      });
-    }
-    if(cfg.naverConfirmed&&naver<0)notes.push('네이버플러스 비용이 등록되어 있지 않아 결합 상품은 제외합니다.');
+      let added=false;
+      for(const v of variants) if(add([naver,i],v.annual,'네이버플러스 + '+o.title.split('에서 ').pop(),[o,...v.sources],v.label+' · 콘텐츠 1종 선택 · '+o.conditions,'bundle'))added=true;
+      if(!added)diagnose(i,b[0],'현재 결제액보다 저렴하지 않음');
+    });
     const byRow=rows.map((_,i)=>options.filter(o=>o.indices.includes(i)).sort((a,b)=>a.annual-b.annual||b.indices.length-a.indices.length));
     const full=(1n<<BigInt(rows.length))-1n;
     let best=baseline, chosen=options.filter(o=>o.kind==='keep'), visited=0,pruned=0;
@@ -95,7 +112,8 @@
     }
     dfs(0n,0,[]);
     return {status:'ok',baselineAnnual:baseline,optimizedAnnual:best,savingsAnnual:baseline-best,
-      selected:chosen.map(({mask,...rest})=>rest),candidateCount:options.length,visited,pruned,notes};
+      selected:chosen.map(({mask,...rest})=>rest),candidateCount:options.length,visited,pruned,notes,diagnostics,
+      alternatives:options.filter(o=>o.kind!=='keep'&&!chosen.includes(o)).map(({mask,...rest})=>rest)};
   }
   return {solve,profiles,annualCost,KEEP,MAX_ROWS};
 });

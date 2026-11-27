@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="css/tooplate.css">
   <link rel="stylesheet" href="css/subscription.css">
   <link rel="stylesheet" href="css/discounts-demo.css">
+  <link rel="stylesheet" href="css/optimizer-v3.css">
 </head>
 <body data-page="discounts">
   <div class="app-shell">
@@ -46,16 +47,6 @@
   </section>
   <div class="discount-notice" id="discount-notice" role="status" aria-live="polite">혜택을 불러오고 있습니다.</div>
   <div class="discount-monitor-status" id="discount-monitor-status" role="status" aria-live="polite">공식 출처 자동 점검 결과를 불러오는 중입니다.</div>
-  <section class="discount-profile panel" aria-label="추천 조건 설정">
-    <div class="discount-profile-intro"><div class="eyebrow">PERSONALIZED ELIGIBILITY</div><h2>할인 적용 조건 확인</h2><p>선택한 조건은 이 브라우저에만 저장합니다. 대학·멤버십 가입 여부를 서비스에서 직접 인증하지 않으며, 적용 전 공식 사이트 확인이 필요합니다.</p></div>
-    <div class="discount-profile-grid">
-      <label>대학생 여부 <select id="discount-elig-student"><option value="unknown">확인 전</option><option value="yes">예</option><option value="no">아니요</option></select></label>
-      <label>네이버플러스 가입 <select id="discount-elig-naverPlus"><option value="unknown">확인 전</option><option value="yes">가입 중</option><option value="no">미가입</option></select></label>
-      <label>LG U+ VIP/VVIP <select id="discount-elig-uplusVIP"><option value="unknown">확인 전</option><option value="yes">해당</option><option value="no">해당 없음</option></select></label>
-      <label>신규 가입 혜택 대상 <select id="discount-elig-newCustomer"><option value="unknown">확인 전</option><option value="yes">가능성 있음</option><option value="no">기존 가입자</option></select></label>
-    </div>
-    <p class="discount-profile-note">함께 사는 가족·2인 요금제는 공식 가입 조건을 별도로 확인해야 합니다. 항목을 선택하지 않았다고 해서 혜택 적용이 확정되지는 않습니다.</p>
-  </section>
   <section class="discount-personalized" aria-label="내 구독과 관련 혜택 요약">
     <div class="discount-kpi"><span>등록한 구독</span><strong id="discount-subs-count">0</strong><small>이 브라우저의 구독 목록</small></div>
     <div class="discount-kpi"><span>관련 혜택이 있는 구독</span><strong id="discount-covered-count">0</strong><small>서비스 일치 기준 · 자격 확인 별도</small></div>
@@ -66,24 +57,27 @@
   <section class="panel optimizer-panel" id="cost-optimizer" aria-labelledby="optimizer-heading">
     <div class="eyebrow">COST OPTIMIZATION</div>
     <h2 id="optimizer-heading">내 구독 조합 최적화</h2>
-    <p>현재 구독을 유지하는 경우와 공식 혜택으로 전환하는 경우를 함께 비교합니다. 필요한 기능을 직접 선택한 구독만 전환 후보에 포함합니다.</p>
-    <p id="optimizer-mode" class="optimizer-note" role="status"></p>
-    <button type="button" class="action muted" id="optimizer-demo" disabled>예시 구독으로 최적화 체험</button>
-    <div id="optimizer-profiles"></div>
-    <fieldset class="optimizer-checks"><legend>추가 적용 조건 (본인 확인)</legend>
-      <label><input type="checkbox" id="optimizer-student"> Spotify 학생 요금제의 재학·연령·인증·이용 기간 조건을 확인했습니다.</label>
-      <label><input type="checkbox" id="optimizer-annual"> 연간 선결제 및 해지·환불 조건을 수용하고 전환 가능함을 확인했습니다.</label>
-      <label><input type="checkbox" id="optimizer-naver"> 등록한 네이버플러스의 콘텐츠 1종을 선택/변경할 수 있으며, 다른 유지해야 할 혜택을 잃지 않고 기존 구독의 중복 결제를 해소할 수 있습니다.</label>
-    </fieldset>
-    <button type="button" class="action primary" id="optimizer-run" disabled>최소 비용 조합 계산</button>
+    <p>필요한 기능은 유지하고, 공식 혜택의 적용 조건에 맞는 구독 조합을 비교합니다.</p>
+    <div class="optimizer-toolbar"><p id="optimizer-mode" class="optimizer-note" role="status"></p><div class="optimizer-actions"><button type="button" class="action muted" id="optimizer-demo">예시 구독으로 최적화 체험</button><button type="button" class="action muted" id="optimizer-retry" hidden>연결 다시 확인</button><a class="action muted" id="optimizer-add" href="add-product.html" hidden>구독 등록</a></div></div>
+    <div class="optimizer-step"><h3><span>1</span> 유지할 기능 선택</h3><p class="optimizer-note">요금제를 변경해도 필요한 기능이 남는 경우만 비교합니다. 실제 구독은 기본적으로 유지하도록 설정됩니다.</p><div id="optimizer-profiles"></div></div>
+    <div class="optimizer-step"><h3><span>2</span> 적용 가능한 조건 확인</h3>
+      <fieldset class="optimizer-checks"><legend class="sr-only">추가 적용 조건 (본인 확인)</legend>
+        <label><input type="checkbox" id="optimizer-student"><span><strong>Spotify 학생 요금제</strong><small>대학 재학 및 연령·인증·이용 기간 조건을 충족합니다.</small></span></label>
+        <label><input type="checkbox" id="optimizer-annual"><span><strong>연간 선결제 허용</strong><small>연간 결제 및 해지·환불 조건을 확인했습니다.</small></span></label>
+        <label><input type="checkbox" id="optimizer-naver"><span><strong>네이버플러스 결합 허용</strong><small>가입 중이며 콘텐츠 1종을 변경할 수 있고, 유지할 다른 혜택을 잃지 않습니다. 기존 구독 중복 결제도 해소할 수 있습니다.</small></span></label>
+      </fieldset>
+    </div>
+    <div class="optimizer-actions optimizer-compute"><button type="button" class="action primary" id="optimizer-run" disabled>최소 비용 조합 계산</button><button type="button" class="action muted" id="optimizer-reset">조건 초기화</button></div>
     <div id="optimizer-result" aria-live="polite"></div>
-    <p class="optimizer-note">등록된 구독과 승인된 요금제 스냅샷의 지원 범위에서만 계산합니다. 실제 가입 자격·결제 채널·전환 비용은 공식 안내를 확인하세요. Apple One 등 정확한 구성·가격이 미확인된 상품, 신규 가입 무료 체험 및 공유 요금제는 계산하지 않습니다. 결과는 자동 가입·해지하지 않습니다.</p>
+    <p class="optimizer-note">승인된 가격 스냅샷과 지원 서비스만 비교합니다. 실시간 가격·전환 수수료·환불액·일시적 무료 혜택은 반영하지 않습니다. 실제 가입·해지는 직접 진행해야 합니다.</p>
+    <details class="optimizer-scope"><summary>최적화 지원 범위 및 제한</summary><p>Spotify, Netflix, YouTube Premium, 네이버플러스, PC Game Pass의 일부 요금제·결합 혜택을 비교합니다. 그 외 구독은 비용에 포함하되 기존 요금제를 유지합니다. Apple One, 가족 공유, 무료 체험 등은 계산에서 제외합니다. 체크한 조건은 이 화면의 할인 목록에도 반영되며 실제 자격 인증은 아닙니다.</p></details>
   </section>
   <section class="discount-finder" aria-labelledby="discount-list-heading">
     <div class="discount-finder-top">
       <div><div class="eyebrow">DISCOVER</div><h2 id="discount-list-heading">할인 혜택 찾아보기</h2><p id="discount-subscription-hint">등록한 구독과 공식 혜택을 비교하고 자격 조건을 확인합니다. 실제 적용 전 공식 안내를 다시 확인하세요.</p></div>
       <div class="discount-actions"><button type="button" class="action muted" id="discount-demo-subs" disabled>예시 구독으로 검색 체험</button><a class="action muted" href="add-product.html">구독 등록하기</a></div>
     </div>
+    <details class="discount-extra-conditions"><summary>기타 할인 조건 (할인 목록에만 적용)</summary><div class="discount-profile-grid"><label>LG U+ VIP/VVIP <select id="discount-elig-uplusVIP"><option value="unknown">확인 전</option><option value="yes">해당</option><option value="no">해당 없음</option></select></label><label>신규 가입 혜택 대상 <select id="discount-elig-newCustomer"><option value="unknown">확인 전</option><option value="yes">가능성 있음</option><option value="no">기존 가입자</option></select></label></div></details>
     <div class="discount-toolbar">
       <div class="discount-tabs" role="group" aria-label="할인 정보 필터">
         <button type="button" class="discount-tab is-active" data-discount-view="all" aria-pressed="true">전체 혜택 <span id="discount-all-count">0</span></button>

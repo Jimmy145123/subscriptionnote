@@ -18,3 +18,8 @@
 .reminder-inline-details button{font-size:12px}
 #reminder-code-section{padding-top:13px}
 @media(max-width:600px){.reminder-inline{padding:17px 14px}.reminder-inline-actions{flex-direction:column}.reminder-inline-actions button{width:100%}}
+
+/* Match the blue checkmark used by the optimizer, not the legacy red fill. */
+.reminder-inline input[type="checkbox"]{appearance:auto;-webkit-appearance:checkbox;box-sizing:border-box;width:18px;height:18px;accent-color:#315de8;background:transparent;border:0;flex:none}
+.reminder-inline input[type="checkbox"]:focus-visible{outline:2px solid #315de8;outline-offset:3px}
+#retry-reminder-btn{margin-bottom:10px}

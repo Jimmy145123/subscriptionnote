@@ -19,7 +19,7 @@
       <nav class="nav-links" aria-label="주 메뉴"><a href="index.html" class="nav-link-v2 "><i class="fas fa-home"></i><span>대시보드</span></a>
 <a href="products.html" class="nav-link-v2 "><i class="fas fa-list-alt"></i><span>내 구독</span></a>
 <a href="add-product.html" class="nav-link-v2 current"><i class="fas fa-plus-circle"></i><span>구독 등록</span></a>
-<a href="discounts.html" class="nav-link-v2 "><i class="fas fa-tags"></i><span>할인 안내</span></a>
+<a href="discounts.html" class="nav-link-v2 "><i class="fas fa-tags"></i><span>비용 절약</span></a>
 <a href="feedback.html" class="nav-link-v2 "><i class="fas fa-comment-dots"></i><span>의견 남기기</span></a>
 </nav>
       <div class="sidebar-bottom"><div class="sidebar-tip"><i class="far fa-lightbulb"></i><span>구독 결제일을 잊지 않도록<br>한곳에서 관리하세요.</span></div><span class="sidebar-demo">수업용 프로토타입 · 로컬/서버 구분</span></div>
@@ -40,6 +40,7 @@
   <label class="reminder-inline-toggle" for="reminder"><input type="checkbox" id="reminder" name="reminder" value="yes"><span>결제 2일 전 이메일 알림 받기</span></label>
   <div id="reminder-details" class="reminder-inline-details" hidden>
     <p id="reminder-current-status" class="reminder-status" role="status" aria-live="polite">이메일 설정을 확인하는 중입니다.</p>
+    <button type="button" class="action muted" id="retry-reminder-btn" hidden>인증 상태 다시 확인</button>
     <div id="reminder-email-form" hidden>
       <div class="field"><label for="reminder-email">알림 받을 이메일 주소</label><input type="email" id="reminder-email" autocomplete="email" maxlength="254" placeholder="example@email.com"></div>
       <label class="reminder-inline-consent" for="reminder-consent"><input type="checkbox" id="reminder-consent"><span>결제 알림 이메일 수신 및 이메일 주소의 Google Sheets 저장에 동의합니다.</span></label>

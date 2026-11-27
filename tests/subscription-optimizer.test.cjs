@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm');
 const {solve,annualCost}=require('../js/subscription-optimizer.js');
 const ctx={window:{}};vm.runInNewContext(fs.readFileSync(require.resolve('../js/verified-offers.js'),'utf8'),ctx);
-const offers=ctx.window.SubscriptionNoteOfficialOffers, monitor=require('../data/source-monitor.json'), today='2026-11-25';
+const offers=ctx.window.SubscriptionNoteOfficialOffers, today='2026-11-25', monitor={schemaVersion:1,checkedAt:today,sources:{[offers.find(o=>o.id==='verified-spotify-basic').sourceUrl]:{state:'needs_review'}}};
 const rows=[{name:'Spotify',amount:11990,cycle:'monthly'},{name:'넷플릭스',amount:13500,cycle:'monthly'},{name:'네이버플러스',amount:4900,cycle:'monthly'}];
 const config={modes:{0:'online',1:'ads',2:'membership'},eligibility:{student:'yes',naverPlus:'yes'},studentConfirmed:true,annualConfirmed:true,naverConfirmed:true};
 const run=(r=rows,c=config,o=offers,m=monitor,d=today)=>solve(r,o,c,m,d);
@@ -35,4 +35,10 @@ for(const spotify of [5000,9000,11990,20000])for(const netflix of [3000,7000,135
   const oracle=Math.min(s+netflix+baseN,netflix+baseN,s+baseN)*12;
   assert.equal(run(testRows).optimizedAnnual,oracle,`${spotify}/${netflix}/${naver}`);
 }
+const blocked=run(rows,{...config,studentConfirmed:false,naverConfirmed:false,annualConfirmed:false});
+assert.ok(blocked.diagnostics.some(x=>x.id==='verified-spotify-student'&&x.reason.includes('미확인')));
+const removed=solve(rows,offers.filter(o=>o.id!=='verified-naverplus-netflix'),config,monitor,today,offers);
+assert.ok(removed.diagnostics.some(x=>x.id==='verified-naverplus-netflix'&&x.reason.includes('불일치')));
+assert.ok(full.diagnostics.some(x=>x.id==='verified-spotify-basic'&&x.reason.includes('재검토')));
+assert.ok(full.alternatives.some(x=>x.kind==='bundle'&&x.sources.some(s=>s.id==='verified-naverplus-spotify')));
 console.log('PASS: optimizer global optimum against 48 independent price scenarios, exclusive bundles, feature/eligibility/freshness constraints, annual costs and unchanged fallback.');
