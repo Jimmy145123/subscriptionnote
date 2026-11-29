@@ -23,6 +23,12 @@
   const state = {offers:OFFICIAL_OFFERS.slice(), subscriptions:[], view:'all', search:'', live:false, simulated:false};
   let ownerKey = '';
   const Optimizer = window.SubscriptionNoteOptimizer;
+  const Icons=window.SubscriptionNoteIcons;
+  const mark=(name,category)=>Icons?Icons.html(name,category):'';
+  let offerType='all',offerSort='relevance',autoOnly=false;
+  const AUTO_IDS=new Set(['verified-spotify-student','verified-spotify-basic','verified-youtube-lite','verified-netflix-ads','verified-naverplus-annual','verified-naverplus-spotify','verified-naverplus-netflix','verified-naverplus-gamepass','verified-uplus-disney-standard','verified-uplus-disney-premium','catalog-v42-nintendo-year','catalog-v42-disney-standard-year','catalog-v42-disney-premium-year','catalog-v43-uplus-double','catalog-v43-kb-need-pay','catalog-v43-shinhan-subscribe','catalog-v42-notion-education','catalog-v42-figma-edu','catalog-v42-copilot-student','catalog-v42-jetbrains-edu','catalog-v42-autodesk-edu','catalog-v43-github-pro-edu','catalog-v43-termius-edu','catalog-v43-unity-edu']);
+  const autoSupported=o=>AUTO_IDS.has(o.id)&&matchesCurated(o);
+  const typeOf=o=>o.offerType==='partner'?'bundle':['student','annual','bundle','card','family','trial'].includes(o.offerType)?o.offerType:'other';
   let optimizerSignature = '';
   let subscriptionsReady = false;
   let offerDataReady = false;
@@ -102,7 +108,6 @@
     const diff = Math.round(monthly-target);
     if (diff <= 0) return '';
     const money = new Intl.NumberFormat('ko-KR').format(diff);
-    const cardNote=offer.id==='catalog-v43-kb-need-pay'?'<p class="discount-feature-warning">건당 3,000원 한도 및 월 통합 5,000원 한도 적용.</p>':offer.id==='catalog-v43-shinhan-subscribe'?'<p class="discount-feature-warning">신규 발급 및 유효기간 연장 중단. 기존 유효 카드만 적용.</p>':'';
     const warning = offer.featureChange ? ' · 기능 차이 있음' : offer.priceModel === 'annual_prepaid' ? ' · 연간 선결제' : '';
     return '<p class="discount-savings">등록한 결제액과 비교: 월 환산 '+money+'원 차이'+warning+'</p>';
   }
@@ -121,20 +126,44 @@
       '<span class="discount-tag elig-'+qualifying.kind+'">'+escapeHTML(qualifying.label)+'</span>';
     let dateLabel = '공식 출처 확인일 ' + escapeHTML(offer.verifiedAt || '미상');
     if (offer.validUntil) dateLabel += ' · 안내 종료일 ' + escapeHTML(offer.validUntil);
+    const provider=offer.offerType==='card'?'카드 결제 혜택':offer.serviceName;
     const cardNote=offer.id==='catalog-v43-kb-need-pay'?'<p class="discount-feature-warning">건당 3,000원 한도 및 월 통합 5,000원 한도 적용.</p>':offer.id==='catalog-v43-shinhan-subscribe'?'<p class="discount-feature-warning">신규 발급 및 유효기간 연장 중단. 기존 유효 카드만 적용.</p>':'';
     const warning = offer.featureChange ? '<p class="discount-feature-warning">요금이 저렴해져도 포함된 기능은 달라질 수 있습니다.</p>' : '';
-    return '<article class="discount-card ' + (matched ? 'is-match' : '') + '">' +
-      '<div class="discount-card-top"><span class="discount-service-name">' + escapeHTML(offer.serviceName) + '</span><div class="discount-card-badges">' + badges + '</div></div>' +
-      '<h3>' + escapeHTML(offer.title) + '</h3>' +
-      '<div class="discount-benefit">' + escapeHTML(offer.benefit) + '</div>' +
-      '<div class="discount-conditions">' + escapeHTML(offer.conditions || '세부 조건은 공식 페이지를 확인해 주세요.') + '</div>' +
-      warning + cardNote + monthlyDifference(offer) +
-      '<div class="discount-card-footer"><span>' + dateLabel + '</span>' +
-      (external ? '<a href="' + escapeHTML(external) + '" target="_blank" rel="noopener noreferrer">공식 출처 확인 <i class="fas fa-external-link-alt"></i></a>' : '<span>출처 확인 불가</span>') +
-      '</div></article>';
+    return '<article class="discount-card '+(matched?'is-match':'')+'">'+
+      '<div class="sn-offer-main">'+mark(offer.offerType==='card'?'카드':offer.serviceName)+'<div class="sn-offer-text"><span class="discount-service-name">'+escapeHTML(provider)+'</span><h3>'+escapeHTML(offer.title)+'</h3></div><div class="discount-benefit">'+escapeHTML(offer.benefit)+'</div></div>'+
+      '<div class="sn-offer-meta"><div class="discount-card-badges">'+badges+'</div><span class="sn-support">'+(autoSupported(offer)?'자동 계산 지원 · 조건 확인 필요':'혜택 안내 전용')+'</span></div>'+(offer.featureChange?'<p class="sn-condition-note">기존 요금제와 기능이 다를 수 있습니다.</p>':'')+monthlyDifference(offer)+
+      '<details class="sn-offer-details"><summary>적용 조건 및 공식 출처</summary><div class="discount-conditions">'+escapeHTML(offer.conditions||'세부 조건은 공식 페이지를 확인해 주세요.')+'</div>'+warning+cardNote+'<div class="discount-card-footer"><span>'+dateLabel+'</span>'+(external?'<a href="'+escapeHTML(external)+'" target="_blank" rel="noopener noreferrer">공식 출처 확인 <i class="fas fa-external-link-alt"></i></a>':'<span>출처 확인 불가</span>')+'</div></details></article>';
   }
   function won(n) { return new Intl.NumberFormat('ko-KR').format(Math.round(n))+'원'; }
   function resetOptimizerResult() {el('optimizer-result').textContent='조건을 확인한 뒤 계산 버튼을 눌러 주세요.';}
+  function syncConditionalFields(){
+    const keys=new Set(state.subscriptions.map(s=>Matcher.normalizedService(s.name)));
+    const visible=(id,yes)=>{el(id).hidden=!yes;};
+    const relevant=(key,yes)=>{visible('sn-'+key+'-option',yes);if(!yes)el('optimizer-'+key).checked=false;};
+    relevant('student',keys.has('spotify'));
+    relevant('annual',['disney','nintendoonline','naverplus'].some(k=>keys.has(k)));
+    relevant('naver',keys.has('naverplus')&&['netflix','spotify','pcgamepass'].some(k=>keys.has(k)));
+    relevant('contract',keys.has('netflix')&&keys.has('youtube-premium'));
+    const eligibleFor=card=>state.subscriptions.some(s=>s.cycle==='monthly'&&Optimizer.cardSupported(s.name,card));
+    const cardEligible=eligibleFor('kb')||eligibleFor('shinhan');
+    relevant('kb',eligibleFor('kb'));relevant('shinhan',eligibleFor('shinhan'));
+    const kb=el('optimizer-kb').checked,sh=el('optimizer-shinhan').checked;
+    visible('sn-kb-fields',kb);visible('sn-shinhan-fields',sh);visible('sn-card-direct-fields',kb||sh);
+    visible('sn-budget-fields',el('optimizer-annual').checked);
+    el('optimizer-budget').disabled=!el('optimizer-annual').checked;
+    el('optimizer-kb-limit').disabled=!kb;el('optimizer-shinhan-limit').disabled=!sh;el('optimizer-shinhan-tier').disabled=!sh;
+    document.querySelectorAll('[data-card-row]').forEach(x=>{const sub=state.subscriptions[Number(x.dataset.cardRow)];const applies=sub&&((kb&&Optimizer.cardSupported(sub.name,'kb'))||(sh&&Optimizer.cardSupported(sub.name,'shinhan')));x.disabled=!applies;if(!applies)x.checked=false;});
+    const annualMode=Array.from(document.querySelectorAll('[data-optimizer-row]')).some(x=>x.value.startsWith('annual-'));
+    el('sn-mode-hint').hidden=!annualMode||el('optimizer-annual').checked;
+    el('sn-mode-hint').textContent='연간 이용권을 비교하려면 아래에서 연간 선결제 허용을 체크하세요.';
+    visible('optimizer-advanced',cardEligible||keys.has('netflix')&&keys.has('youtube-premium'));
+  }
+  function showWorkspace(which,updateHash=false){
+    const browse=which==='benefits';
+    el('cost-optimizer').hidden=browse;el('discount-finder').hidden=!browse;el('discount-report').hidden=!browse;
+    el('sn-tab-optimize').setAttribute('aria-pressed',String(!browse));el('sn-tab-benefits').setAttribute('aria-pressed',String(browse));
+    if(updateHash&&typeof history!=='undefined'&&typeof location!=='undefined')history.replaceState(null,'',location.pathname+location.search+(browse?'#benefits':'#cost-optimizer'));
+  }
   function syncExtraConditions(){
     for(const k of Object.keys(eligibility)) el('discount-elig-'+k).value=(state.simulated?demoEligibility:eligibility)[k];
   }
@@ -145,7 +174,7 @@
     ['contract','kb','shinhan'].forEach(k=>el('optimizer-'+k).checked=false);
     el('optimizer-kb-limit').value='5000';el('optimizer-shinhan-limit').value='12000';el('optimizer-shinhan-tier').value='12000';el('optimizer-budget').value='';
     document.querySelectorAll('[data-card-row]').forEach(x=>x.checked=false);
-    resetOptimizerResult();
+    syncConditionalFields();resetOptimizerResult();
   }
   function renderOptimizer() {
     const signature=JSON.stringify([state.simulated,state.subscriptions.map(s=>[s.id,s.name,s.amount,s.cycle])]);
@@ -159,6 +188,7 @@
       el('optimizer-card-rows').innerHTML=state.subscriptions.map((s,i)=>Optimizer.cardSupported(s.name)&&s.cycle==='monthly'?'<label><input type="checkbox" data-card-row="'+i+'"><span><strong>'+escapeHTML(s.name)+'</strong><small>대상 직접 정기결제 및 할인 미반영 확인</small></span></label>':'').join('');
       setOptimizerDefaults(state.simulated);
     }
+    syncConditionalFields();
     el('optimizer-mode').textContent=state.simulated?(monitorLoading?'예시 모드 · 공식 출처 점검 정보를 확인하는 중입니다.':'예시 구독 모드 · 실제 정보나 자격조건은 변경하지 않습니다.'):loading?'서버 연결을 확인하는 중입니다. 예시 체험은 바로 이용할 수 있습니다.':!subscriptionsReady?'구독 DB 연결 실패 · 다시 확인해 주세요.':!offerDataReady?'공식 혜택 DB 연결 실패 · 실제 최적화 제한':!state.subscriptions.length?'등록된 구독이 없습니다. 구독 등록 또는 예시 체험을 선택하세요.':API_URL?'내 구독 및 공식 혜택 DB 기준':'이 브라우저의 로컬 구독 기준 · 서버 미연결';
     el('optimizer-retry').hidden=state.simulated||loading||!API_URL||(subscriptionsReady&&offerDataReady);
     el('optimizer-add').hidden=state.simulated||loading||!subscriptionsReady||!!state.subscriptions.length;
@@ -173,9 +203,9 @@
     // Only curated metadata that still matches the displayed approved snapshot is used.
     // A server edit must be reviewed and synchronized before it becomes a priced candidate.
     const allowed=state.offers.filter(matchesCurated).map(o=>OFFICIAL_BY_ID[o.id]);
-    const directRows={};document.querySelectorAll('[data-card-row]').forEach(x=>directRows[x.dataset.cardRow]=x.checked);
+    const directRows={};document.querySelectorAll('[data-card-row]').forEach(x=>directRows[x.dataset.cardRow]=x.checked&&(el('optimizer-kb').checked||el('optimizer-shinhan').checked));
     const numeric=id=>{const v=el(id).value.trim();return v===''?null:Number(v);};
-    const kb=el('optimizer-kb').checked?numeric('optimizer-kb-limit'):0,shinhan=el('optimizer-shinhan').checked?numeric('optimizer-shinhan-limit'):0,budget=numeric('optimizer-budget');
+    const kb=el('optimizer-kb').checked?numeric('optimizer-kb-limit'):0,shinhan=el('optimizer-shinhan').checked?numeric('optimizer-shinhan-limit'):0,budget=el('optimizer-annual').checked?numeric('optimizer-budget'):null;
     const shinhanTier=Number(el('optimizer-shinhan-tier').value);
     if(!Number.isSafeInteger(kb)||kb<0||kb>5000||!Number.isSafeInteger(shinhan)||shinhan<0||shinhan>shinhanTier||(budget!==null&&(!Number.isSafeInteger(budget)||budget<0))){el('optimizer-result').textContent='카드 남은 한도와 선결제 예산을 올바른 정수 금액으로 입력해 주세요.';return;}
     const cfg={modes,eligibility:currentEligibility(),studentConfirmed:el('optimizer-student').checked,annualConfirmed:el('optimizer-annual').checked,naverConfirmed:el('optimizer-naver').checked,contractConfirmed:el('optimizer-contract').checked,cardLimits:{kb,shinhan},shinhanTier,directRows,prepayBudget:budget};
@@ -183,19 +213,29 @@
     const r=solve(cfg);
     const out=el('optimizer-result');
     if(r.status!=='ok'){out.textContent=r.status==='too_many'?'한 번에 최대 '+r.limit+'개 구독을 계산합니다.':r.status==='invalid_cost'?'모든 구독의 결제 금액과 주기를 확인해 주세요.':'등록된 구독이 없습니다.';return;}
-    const total=(label,n,highlight=false)=>'<div class="optimizer-total'+(highlight?' optimizer-highlight':'')+'"><span>'+label+'</span><strong>'+won(n/12)+'</strong><small>연 환산 '+won(n)+'</small></div>';
     const cards=r.selected.map(o=>{
       const old=o.indices.reduce((sum,i)=>sum+Optimizer.annualCost(state.subscriptions[i]),0);
       const diff=old-o.annual;
-      return '<article class="optimizer-choice"><div class="optimizer-choice-head"><div><span class="optimizer-kind">'+({keep:'유지',switch:'전환',bundle:'결합',payment:'결제 변경'}[o.kind])+'</span><h3>'+escapeHTML(o.title)+'</h3></div><div class="optimizer-choice-price"><strong>'+won(o.annual/12)+'/월</strong><small>'+(diff?'월 '+won(diff/12)+' 절감':'비용 유지')+'</small></div></div><p>기존 월 환산 '+won(old/12)+' → 추천 '+won(o.annual/12)+'</p><p>대상: '+o.indices.map(i=>escapeHTML(state.subscriptions[i].name)).join(', ')+'</p><p>'+escapeHTML(o.detail)+'</p>'+(o.cardAppliedAnnual?'<p>카드 할인 전 월 '+won(o.grossAnnual/12)+' · 배정 할인 '+won(o.cardAppliedAnnual/12)+'/월 (실제 결제 순서에 따라 항목별 배분 변동)</p>':'')+(o.upfront?'<p>새 선결제 '+won(o.upfront)+'</p>':'')+o.sources.map(s=>'<a href="'+escapeHTML(safeUrl(s.sourceUrl))+'" target="_blank" rel="noopener noreferrer">공식 출처 ('+escapeHTML(s.verifiedAt)+')</a>').join('')+'</article>';
+      return '<article class="optimizer-choice"><div class="optimizer-choice-head">'+mark(state.subscriptions[o.indices[0]].name)+'<div class="sn-choice-title"><span class="optimizer-kind">'+({keep:'유지',switch:'전환',bundle:'결합',payment:'결제 변경'}[o.kind])+'</span><h3>'+escapeHTML(o.title)+'</h3></div><div class="optimizer-choice-price"><strong>'+won(o.annual/12)+'/월</strong><small>'+(diff>0?'월 '+won(diff/12)+' 절감':diff<0?'월 '+won(-diff/12)+' 증가':'비용 유지')+'</small></div></div><details class="sn-choice-detail"><summary>변경 조건 및 계산 근거</summary><p>기존 월 환산 '+won(old/12)+' → 추천 '+won(o.annual/12)+'</p><p>대상: '+o.indices.map(i=>escapeHTML(state.subscriptions[i].name)).join(', ')+'</p><p>'+escapeHTML(o.detail)+'</p>'+(o.cardAppliedAnnual?'<p>카드 할인 전 월 '+won(o.grossAnnual/12)+' · 배정 할인 '+won(o.cardAppliedAnnual/12)+'/월 (실제 결제 순서에 따라 항목별 배분 변동)</p>':'')+(o.upfront?'<p>새 선결제 '+won(o.upfront)+'</p>':'')+o.sources.map(s=>'<a href="'+escapeHTML(safeUrl(s.sourceUrl))+'" target="_blank" rel="noopener noreferrer">공식 출처 ('+escapeHTML(s.verifiedAt)+')</a>').join('')+'</details></article>';
     }).join('');
     const excluded=r.diagnostics.map(d=>'<li><strong>'+escapeHTML(d.title)+'</strong><span>'+escapeHTML(d.reason)+'</span></li>').join('');
     const alternatives=r.alternatives.map(o=>'<li><strong>'+escapeHTML(o.title)+'</strong><span>'+won(o.annual/12)+'/월 · 전체 최소 비용 조합에는 선택되지 않음 (중복 또는 다른 조합 우선)</span></li>').join('');
-    const scenarios=[['현재 선택 조건',r],['신규 연간 선결제 제외',solve({...cfg,annualConfirmed:false})],['새 결합 상품 전환 제외',solve({...cfg,naverConfirmed:false,contractConfirmed:false})]];
+    const scenarios=[['현재 선택 조건',r]];
+    if(cfg.annualConfirmed)scenarios.push(['신규 연간 선결제 제외',solve({...cfg,annualConfirmed:false})]);
+    if(cfg.naverConfirmed||cfg.contractConfirmed)scenarios.push(['새 결합 상품 전환 제외',solve({...cfg,naverConfirmed:false,contractConfirmed:false})]);
     if(kb||shinhan)scenarios.push(['카드 할인 제외',solve({...cfg,cardLimits:{}})]);
-    const compare='<section class="optimizer-comparison"><h3>조건별 비용 비교</h3><p>필수 기능은 유지하고 선택 조건만 좁혀 다시 계산한 결과입니다. 이미 연간 결제 중인 상품은 유지할 수 있습니다.</p>'+scenarios.map(([label,x])=>'<div class="optimizer-compare-row"><span>'+label+'</span><strong>'+won(x.optimizedAnnual/12)+'/월'+(x.complete?'':' (탐색 제한)')+'</strong><div class="optimizer-compare-track"><span style="width:'+(r.baselineAnnual?Math.min(100,100*x.optimizedAnnual/r.baselineAnnual):0)+'%"></span></div></div>').join('')+'</section>';
+    const comparable=scenarios.filter(([label,x],i)=>i===0||x.optimizedAnnual!==r.optimizedAnnual||x.complete!==r.complete);
+    const same=scenarios.filter(([label,x],i)=>i>0&&x.optimizedAnnual===r.optimizedAnnual&&x.complete===r.complete).map(([label])=>label);
+    const compare='<details class="optimizer-comparison"><summary>조건별 비용 비교</summary><p>필수 기능은 유지하고 선택 조건만 좁혀 다시 계산한 결과입니다. 이미 연간 결제 중인 상품은 유지할 수 있습니다.</p>'+comparable.map(([label,x])=>'<div class="optimizer-compare-row"><span>'+label+'</span><strong>'+won(x.optimizedAnnual/12)+'/월'+(x.complete?'':' (탐색 제한)')+'</strong><div class="optimizer-compare-track"><span style="width:'+(r.baselineAnnual?Math.min(100,100*x.optimizedAnnual/r.baselineAnnual):0)+'%"></span></div></div>').join('')+(same.length?'<p class="sn-same-cost">동일 비용: '+same.map(escapeHTML).join(' · ')+'</p>':'')+'</details>';
     const rate=r.baselineAnnual?(100*r.savingsAnnual/r.baselineAnnual).toFixed(1):'0.0';
-    out.innerHTML='<div class="optimizer-results-head"><h3><span>3</span> 계산 결과</h3><span class="optimizer-rate">월 환산 '+rate+'% 절감</span></div><div class="optimizer-totals">'+total('현재 월 비용',r.baselineAnnual)+total(r.complete?'최소 월 비용':'발견한 월 비용',r.optimizedAnnual)+total('월 예상 절감액',r.savingsAnnual,true)+'</div><p class="optimizer-result-summary">'+(!r.complete?'탐색 한도에 도달했습니다. 표시한 조합은 가능한 해이며 최적해 보장은 하지 않습니다.':r.savingsAnnual?'입력 조건 내에서 찾은 최소 비용 조합입니다.':'현재 조건에서 비용을 줄이는 조합이 없습니다. 아래 제외 사유를 확인하세요.')+'</p><p class="optimizer-note">새 선결제 총액 '+won(r.upfront)+' · 카드 할인 월 '+won(r.cardSavings/12)+' · 12개월 동안 현재 자격·한도 유지 가정</p>'+compare+'<div class="optimizer-choices">'+cards+'</div>'+((excluded||alternatives||r.notes.length)?'<details class="optimizer-exclusions" '+(!r.savingsAnnual?'open':'')+'><summary>다른 혜택이 선택되지 않은 이유</summary><ul>'+excluded+alternatives+r.notes.map(n=>'<li>'+escapeHTML(n)+'</li>').join('')+'</ul></details>':'')+'<details class="optimizer-scope"><summary>알고리즘 계산 정보</summary><p>후보 '+r.candidateCount+'개 · 탐색 노드 '+r.visited+'개 · 가지치기 '+r.pruned+'회. 구독 충족 상태·카드별 남은 월 한도·선결제 예산을 상태로 사용하며, 완화 하한과 메모이제이션으로 탐색합니다. 월 환산은 반올림하며 계산은 연간 정수 비용으로 수행합니다.</p></details>';
+    const budgetLabel=!cfg.annualConfirmed?'신규 연간 결제 미허용':budget===null?'예산 제한 없음':'예산 '+won(budget);
+    out.innerHTML='<div class="optimizer-results-head"><h3><span>3</span> 추천 구독 조합</h3><span class="optimizer-rate">월 환산 '+rate+'% 절감</span></div>'+
+      '<section class="sn-result-hero"><span>12개월 예상 절감액</span><strong>'+won(r.savingsAnnual)+'</strong><div class="sn-result-costs"><div><span>현재 월 비용</span><b>'+won(r.baselineAnnual/12)+'</b></div><span aria-hidden="true">→</span><div><span>'+(r.complete?'최소 월 환산 비용':'발견한 월 환산 비용')+'</span><b>'+won(r.optimizedAnnual/12)+'</b></div></div><small>월 예상 절감액 '+won(r.savingsAnnual/12)+'</small></section>'+
+      '<p class="optimizer-result-summary">'+(!r.complete?'탐색 한도에 도달했습니다. 가능한 조합이며 최적해를 보장하지 않습니다.':r.savingsAnnual?'입력 조건 내에서 찾은 최소 비용 조합입니다.':'현재 조건에서 비용을 줄이는 조합이 없습니다. 유지할 기능과 적용 조건을 확인해 주세요.')+'</p>'+
+      '<div class="sn-result-resources"><div><span>새 선결제 총액</span><strong>'+won(r.upfront)+'</strong><small>'+budgetLabel+'</small></div><div><span>카드 할인 월</span><strong>'+won(r.cardSavings/12)+'</strong><small>12개월 동안 현재 자격·한도 유지 가정</small></div></div><p class="optimizer-note">카드 할인 월 '+won(r.cardSavings/12)+' · 실제 가입 조건 확인 필요</p>'+
+      '<h3 class="sn-section-title">이렇게 변경하세요</h3><div class="optimizer-choices">'+cards+'</div>'+compare+
+      ((excluded||alternatives||r.notes.length)?'<details class="optimizer-exclusions" '+(!r.savingsAnnual?'open':'')+'><summary>다른 혜택이 선택되지 않은 이유</summary><ul>'+excluded+alternatives+r.notes.map(n=>'<li>'+escapeHTML(n)+'</li>').join('')+'</ul></details>':'')+
+      '<details class="optimizer-scope"><summary>알고리즘 계산 정보</summary><p>후보 '+r.candidateCount+'개 · 탐색 노드 '+r.visited+'개 · 가지치기 '+r.pruned+'회. '+(r.complete?'후보 집합 내 탐색 완료.':'탐색 제한 도달, 최적성 미보장.')+' 구독 충족 상태·카드별 남은 월 한도·선결제 예산을 상태로 사용하며, 완화 하한과 메모이제이션으로 탐색합니다. 월 환산은 반올림하며 계산은 연간 정수 비용으로 수행합니다.</p></details>';
 
   }
   function render() {
@@ -226,8 +266,11 @@
     const q = state.search.trim().toLowerCase();
     const searchKeys=new Set(q?Matcher.suggestions(q,100).map(service=>service.key):[]);
     const items = (state.view === 'mine' ? mine : all).filter(x =>
+      (offerType==='all'||typeOf(x)===offerType)&&(!autoOnly||autoSupported(x))&&
       ([x.serviceName,x.title,x.benefit,x.conditions].some(v => String(v || '').toLowerCase().includes(q)) || searchKeys.has(Matcher.normalizedService(x.serviceName)) || (Array.isArray(x.relatedServiceKeys)&&x.relatedServiceKeys.some(key=>searchKeys.has(key))))
     );
+    items.sort((a,b)=>offerSort==='recent'?String(b.verifiedAt||'').localeCompare(String(a.verifiedAt||'')):offerSort==='service'?String(a.serviceName).localeCompare(String(b.serviceName),'ko'):Number(isMine(b))-Number(isMine(a))||Number(autoSupported(b))-Number(autoSupported(a)));
+    el('sn-offer-summary').textContent='혜택 '+items.length+'건 · 자동 계산 지원 '+items.filter(autoSupported).length+'건 (적용 조건 별도)';
     el('discount-card-grid').innerHTML = items.length ? items.map(offerHTML).join('') :
       '<div class="discount-empty">조건에 맞는 할인 정보가 없습니다.<br>서비스명을 다시 검색하거나 <a href="#discount-report">새 혜택을 제보해 주세요.</a></div>';
     document.querySelectorAll('[data-discount-view]').forEach(btn => {
@@ -390,8 +433,18 @@
   el('optimizer-retry').addEventListener('click',load);
   el('optimizer-run').addEventListener('click',runOptimizer);
   el('optimizer-reset').addEventListener('click',()=>{setOptimizerDefaults(false);render();});
-  el('optimizer-profiles').addEventListener('change',resetOptimizerResult);
-  el('optimizer-advanced').addEventListener('change',resetOptimizerResult);
+  el('optimizer-profiles').addEventListener('change',()=>{syncConditionalFields();resetOptimizerResult();});
+  el('optimizer-budget').addEventListener('input',resetOptimizerResult);
+  el('sn-tab-optimize').addEventListener('click',()=>showWorkspace('optimize',true));
+  el('sn-tab-benefits').addEventListener('click',()=>showWorkspace('benefits',true));
+  el('sn-go-optimize').addEventListener('click',()=>{showWorkspace('optimize',true);if(el('cost-optimizer').scrollIntoView)el('cost-optimizer').scrollIntoView({block:'start'});});
+  el('sn-offer-type').addEventListener('change',e=>{offerType=e.target.value;render();});
+  el('sn-offer-sort').addEventListener('change',e=>{offerSort=e.target.value;render();});
+  el('sn-offer-auto').addEventListener('change',e=>{autoOnly=e.target.checked;render();});
+  const syncHash=()=>showWorkspace(typeof location!=='undefined'&&['#benefits','#discount-report','#discount-finder'].includes(location.hash)?'benefits':'optimize');
+  if(window.addEventListener)window.addEventListener('hashchange',syncHash);
+  syncHash();
+  el('optimizer-advanced').addEventListener('change',()=>{syncConditionalFields();resetOptimizerResult();});
   el('optimizer-advanced').addEventListener('input',resetOptimizerResult);
   ['student','annual','naver'].forEach(k=>el('optimizer-'+k).addEventListener('change',()=>{resetOptimizerResult();render();}));
   el('discount-report-form').addEventListener('submit', submitReport);

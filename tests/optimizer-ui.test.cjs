@@ -7,7 +7,7 @@ const src=f=>fs.readFileSync('js/'+f,'utf8');
 const current='2026-11-27T03:00:00Z';
 class FixedDate extends Date {constructor(...a){super(...(a.length?a:[current]));}static now(){return Date.parse(current);}}
 const flush=()=>new Promise(r=>setImmediate(r));
-function makePage({online=false,fail=false,hold=false,holdMonitor=false}={}){
+function makePage({online=false,fail=false,hold=false,holdMonitor=false,customRows=null}={}){
   let profiles=[],cardRows=[],ctx,pending=[],calls=0,finishMonitor;
   const elements={};
   function element(id){
@@ -18,12 +18,12 @@ function makePage({online=false,fail=false,hold=false,holdMonitor=false}={}){
   }
   for(const m of html.matchAll(/\bid="([^"]+)"/g))elements[m[1]]=element(m[1]);
   const storage=new Map([['subscription-notebook-owner-v1','a'.repeat(32)],['subscription-note-discount-conditions-v1',JSON.stringify({student:'yes',naverPlus:'yes',uplusVIP:'no'})]]);
-  const rows=[{id:'a',name:'Spotify',amount:11990,cycle:'monthly'},{id:'b',name:'넷플릭스',amount:13500,cycle:'monthly'},{id:'c',name:'네이버플러스',amount:4900,cycle:'monthly'}];
+  const rows=customRows||[{id:'a',name:'Spotify',amount:11990,cycle:'monthly'},{id:'b',name:'넷플릭스',amount:13500,cycle:'monthly'},{id:'c',name:'네이버플러스',amount:4900,cycle:'monthly'}];
   const head={appendChild(script){calls++;script.parentNode=head;const u=new URL(script.src,'https://example.test');const callback=u.searchParams.get('callback'),table=u.searchParams.get('table');const complete=()=>ctx[callback](fail?{success:false,error:'mock failure'}:{success:true,data:table==='subscriptions'?rows:ctx.SubscriptionNoteOfficialOffers.filter(o=>o.status==='approved')});if(hold)pending.push(complete);else queueMicrotask(complete);},removeChild(){}};
   const document={getElementById:id=>elements[id]||null,querySelectorAll:q=>q==='[data-optimizer-row]'?profiles:q==='[data-card-row]'?cardRows:[],createElement:()=>({}),head};
   ctx=vm.createContext({document,Date:FixedDate,URL,URLSearchParams,Intl,AbortSignal,crypto:crypto.webcrypto,localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},fetch:async()=>{if(holdMonitor)await new Promise(resolve=>finishMonitor=resolve);return {ok:true,json:async()=>({schemaVersion:1,checkedAt:'2026-11-25',sources:{}})};},setTimeout,clearTimeout,Math,console});ctx.window=ctx;ctx.SUBSCRIPTION_API_URL=online?'/mock':'';
   ctx.SubscriptionNoteRequest=(_endpoint,{table})=>new Promise((resolve,reject)=>{calls++;const complete=()=>fail?reject(Error('mock failure')):resolve({success:true,data:table==='subscriptions'?rows:ctx.SubscriptionNoteOfficialOffers.filter(o=>o.status==='approved')});if(hold)pending.push(complete);else queueMicrotask(complete);});
-  for(const f of ['offer-matcher.js','verified-offers.js','offer-health.js','subscription-optimizer.js','discounts.js'])vm.runInContext(src(f),ctx,{filename:f});
+  for(const f of ['offer-matcher.js','service-icons.js','verified-offers.js','offer-health.js','subscription-optimizer.js','discounts.js'])vm.runInContext(src(f),ctx,{filename:f});
   return {e:id=>elements[id],profiles:()=>profiles,cardRows:()=>cardRows,storage,finishMonitor(){finishMonitor();},finish(){hold=false;fail=false;pending.splice(0).forEach(f=>f());},allow(){fail=false;},calls:()=>calls};
 }
 function result(p,expected){assert.match(p.e('optimizer-result').innerHTML,new RegExp(expected+'원'));}
@@ -43,5 +43,24 @@ function result(p,expected){assert.match(p.e('optimizer-result').innerHTML,new R
  p.e('optimizer-kb-limit').value='5001';p.e('optimizer-run').click();assert.match(p.e('optimizer-result').textContent,/올바른 정수/);
  p.e('optimizer-reset').click();assert.equal(p.e('optimizer-kb').checked,false);assert.ok(p.cardRows().every(x=>!x.checked));
  const q=makePage({online:true,fail:true});await flush();assert.equal(q.e('optimizer-retry').hidden,false);assert.equal(q.e('optimizer-run').disabled,true);q.e('optimizer-demo').click();result(q,'10,500');q.e('optimizer-demo').click();q.allow();q.e('optimizer-retry').click();await flush();assert.equal(q.e('optimizer-retry').hidden,true);assert.equal(q.profiles().length,3);
+ // v4.5 actual controller: relevant conditions, no hidden-budget effect, filters and tabs.
+ const annual=makePage({online:true,customRows:[{id:'d',name:'Disney+',amount:9900,cycle:'monthly'},{id:'n',name:'Nintendo Switch Online',amount:5900,cycle:'monthly'}]});await flush();
+ assert.equal(annual.e('sn-budget-fields').hidden,true);assert.equal(annual.e('sn-student-option').hidden,true);assert.equal(annual.e('sn-contract-option').hidden,true);
+ annual.profiles()[0].value='annual-standard';annual.profiles()[1].value='annual-personal';annual.e('optimizer-profiles').fire('change');assert.equal(annual.e('sn-mode-hint').hidden,false);
+ annual.e('optimizer-annual').checked=true;annual.e('optimizer-annual').fire('change');assert.equal(annual.e('sn-budget-fields').hidden,false);assert.equal(annual.e('sn-mode-hint').hidden,true);
+ for(const [value,cost] of [['','10,325'],['99000','11,975'],['30000','11,975'],['0','15,800']]){annual.e('optimizer-budget').value=value;annual.e('optimizer-budget').fire('input');annual.e('optimizer-run').click();result(annual,cost);}
+ annual.e('optimizer-budget').value='-1';annual.e('optimizer-run').click();assert.match(annual.e('optimizer-result').textContent,/올바른 정수/);
+ annual.e('optimizer-annual').checked=false;annual.e('optimizer-annual').fire('change');assert.equal(annual.e('sn-budget-fields').hidden,true);annual.e('optimizer-run').click();result(annual,'15,800');
+ annual.e('sn-tab-benefits').click();assert.equal(annual.e('cost-optimizer').hidden,true);assert.equal(annual.e('discount-finder').hidden,false);
+ annual.e('sn-offer-type').value='annual';annual.e('sn-offer-type').fire('change');annual.e('discount-search-input').value='Nintendo';annual.e('discount-search-input').fire('input');assert.match(annual.e('discount-card-grid').innerHTML,/Nintendo Switch Online 개인 연간 이용권/);assert.doesNotMatch(annual.e('discount-card-grid').innerHTML,/패밀리 이용권/);
+ annual.e('sn-offer-auto').checked=true;annual.e('sn-offer-auto').fire('change');assert.match(annual.e('discount-card-grid').innerHTML,/자동 계산 지원/);assert.match(annual.e('sn-offer-summary').textContent,/혜택 1건/);annual.e('sn-go-optimize').click();assert.equal(annual.e('cost-optimizer').hidden,false);assert.equal(annual.e('discount-finder').hidden,true);result(annual,'15,800');
+ const pair=makePage({online:true,customRows:[{id:'nf',name:'Netflix',amount:13500,cycle:'monthly'},{id:'yt',name:'유튜브',amount:14900,cycle:'monthly'}]});await flush();pair.profiles()[0].value='standard';pair.profiles()[1].value='full';pair.e('optimizer-run').click();result(pair,'28,400');
+ pair.e('optimizer-contract').checked=true;pair.e('optimizer-advanced').fire('change');pair.e('optimizer-run').click();result(pair,'24,400');
+ assert.equal(pair.e('sn-kb-fields').hidden,true);pair.e('optimizer-kb').checked=true;pair.e('optimizer-advanced').fire('change');assert.equal(pair.e('sn-kb-fields').hidden,false);pair.cardRows().forEach(x=>x.checked=true);pair.e('optimizer-run').click();result(pair,'23,400');
+ pair.e('optimizer-shinhan').checked=true;pair.e('optimizer-advanced').fire('change');assert.equal(pair.e('sn-shinhan-fields').hidden,false);pair.e('optimizer-run').click();result(pair,'13,400');
+ pair.e('optimizer-shinhan').checked=false;pair.e('optimizer-advanced').fire('change');pair.cardRows().forEach(x=>x.checked=false);pair.e('optimizer-run').click();result(pair,'24,400');
+ pair.e('optimizer-kb-limit').value='6000';pair.e('optimizer-run').click();assert.match(pair.e('optimizer-result').textContent,/올바른 정수/);
+ const edu=makePage({online:true,customRows:[{id:'edu',name:'노션',amount:12000,cycle:'monthly'}]});await flush();assert.equal(edu.e('optimizer-advanced').hidden,true);edu.e('optimizer-run').click();result(edu,'12,000');edu.profiles()[0].value='edu';edu.e('optimizer-run').click();result(edu,'0');
+ console.log('PASS: v4.5 conditional controls, 5 payment/bundle cases, 4 annual budget cases, education, invalid values, tabs and filters.');
  console.log('PASS: unified eligibility, prefilled demo, no demo consent persistence, pending API response isolation, search result retention, real-mode safe defaults, error/retry.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

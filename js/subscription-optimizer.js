@@ -22,7 +22,7 @@
     {key:'shinhan',id:'catalog-v43-shinhan-subscribe',name:'신한 구독 좋아요',rate:100,perCharge:Infinity,cap:20000,services:['netflix','youtube-premium','disney','tving','watcha','wavve','melon','genie','millie','ridiselect','coupangwow','naverplus','yogipass','tworld','laundry']}
   ];
   const DIRECT_SWITCHES=new Set(['verified-spotify-student','verified-spotify-basic','verified-netflix-ads']);
-  function cardSupported(name){return CARDS.some(c=>c.services.includes(Matcher.normalizedService(name)));}
+  function cardSupported(name,cardKey){return CARDS.some(c=>(!cardKey||c.key===cardKey)&&c.services.includes(Matcher.normalizedService(name)));}
   const KEEP='keep';
   const MAX_ROWS=30;
   function profiles(name){const k=Matcher.normalizedService(name);return Object.prototype.hasOwnProperty.call(PROFILES,k)?PROFILES[k]:[];}

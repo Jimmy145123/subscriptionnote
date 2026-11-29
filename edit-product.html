@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
   <link rel="stylesheet" href="css/tooplate.css">
   <link rel="stylesheet" href="css/subscription.css">
+  <link rel="stylesheet" href="css/ux-v45.css">
   <link rel="stylesheet" href="css/reminder-inline.css">
 </head>
 <body data-page="edit">
@@ -29,7 +30,7 @@
       <main class="main-content">
 <div id="connection-progress" class="connection-progress" role="status" hidden><span></span><button class="action muted" type="button" hidden>다시 연결</button></div>
 <div class="page-heading"><div><div class="eyebrow">EDIT SUBSCRIPTION</div><h1>구독 정보 수정</h1><p>결제 금액이나 다음 결제일이 바뀌었다면 수정해 주세요.</p></div><a class="action muted" href="products.html"><i class="fas fa-arrow-left"></i> 내 구독으로</a></div>
-<div class="form-layout"><section class="panel"><form id="subscription-form" novalidate><div class="fields-two"><div class="field"><label for="service-name">서비스 이름 <span>*</span></label><input id="service-name" name="serviceName" list="service-suggestions" autocomplete="off" type="text" required maxlength="60"><datalist id="service-suggestions"></datalist><small id="service-match-hint" class="field-help" role="status">한글·영문·별칭으로 검색하거나 직접 입력하세요.</small></div><div class="field"><label for="category">카테고리 <span>*</span></label><select id="category" name="category"><option value="음악">음악</option><option value="영상">영상</option><option value="AI·생산성">AI·생산성</option><option value="클라우드">클라우드</option><option value="기타">기타</option></select></div><div class="field"><label for="amount">결제 금액 (원) <span>*</span></label><input id="amount" name="amount" type="number" min="0" max="100000000" step="1" required></div><div class="field"><label for="cycle">결제 주기 <span>*</span></label><select id="cycle" name="cycle"><option value="monthly">매월</option><option value="yearly">매년</option></select></div><div class="field"><label for="next-date">다음 결제일 <span>*</span></label><input id="next-date" name="nextDate" type="date" required></div></div>
+<div class="form-layout"><section class="panel"><form id="subscription-form" novalidate><div class="fields-two"><div class="field sn-service-field"><label for="service-name">서비스 이름 <span>*</span></label><input id="service-name" name="serviceName" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="service-suggestions" autocomplete="off" type="text" required maxlength="60"><div id="service-suggestions" class="sn-suggestions" role="listbox" aria-label="서비스 검색 결과" hidden></div><small id="service-match-hint" class="field-help" role="status">한글·영문·별칭으로 검색하거나 직접 입력하세요.</small></div><div class="field"><label for="category">카테고리 <span>*</span></label><select id="category" name="category"><option value="음악">음악</option><option value="영상">영상</option><option value="AI·생산성">AI·생산성</option><option value="클라우드">클라우드</option><option value="기타">기타</option></select></div><div class="field"><label for="amount">결제 금액 (원) <span>*</span></label><input id="amount" name="amount" type="number" min="0" max="100000000" step="1" required></div><div class="field"><label for="cycle">결제 주기 <span>*</span></label><select id="cycle" name="cycle"><option value="monthly">매월</option><option value="yearly">매년</option></select></div><div class="field"><label for="next-date">다음 결제일 <span>*</span></label><input id="next-date" name="nextDate" type="date" required></div></div>
 <section class="reminder-inline" id="payment-reminder" aria-labelledby="reminder-title">
   <div class="reminder-inline-header">
     <div>
@@ -75,6 +76,7 @@
   <script src="js/api-config.js"></script>
   <script src="js/api-client.js"></script>
   <script src="js/offer-matcher.js"></script>
+  <script src="js/service-icons.js"></script>
   <script src="js/app.js"></script>
   <script src="js/visitor-tracker.js"></script>
 </body>

@@ -36,5 +36,5 @@ vm.createContext(c);vm.runInContext(fs.readFileSync(require.resolve('../backend/
 c.appendDiscountCatalogV42();assert.equal(writes,1);assert.deepEqual(grid[1],oldRow);assert.equal(grid.length,54);
 for(let i=0;i<added.length;i++)assert.deepEqual(grid[i+2],headers.map(k=>added[i][k]));
 c.appendDiscountCatalogV42();assert.equal(writes,1);grid[2][8]='needs_review';assert.throws(()=>c.appendDiscountCatalogV42(),/refusing overwrite/);assert.equal(writes,1);
-for(const page of ['add-product.html','edit-product.html']){const html=fs.readFileSync(require.resolve('../'+page),'utf8');assert.ok(html.includes('list="service-suggestions"'));assert.ok(html.includes('id="service-match-hint"'));assert.ok(html.indexOf('js/offer-matcher.js')<html.indexOf('js/app.js'));}
+for(const page of ['add-product.html','edit-product.html']){const html=fs.readFileSync(require.resolve('../'+page),'utf8');assert.ok(html.includes('aria-controls="service-suggestions"')&&html.includes('role="listbox"')&&!html.includes('<datalist'));assert.ok(html.includes('id="service-match-hint"'));assert.ok(html.indexOf('js/offer-matcher.js')<html.indexOf('js/app.js'));}
 console.log('PASS: 52 new catalog rows, aliases, cross-service information, exact annual optimization, safe append and UI assets.');

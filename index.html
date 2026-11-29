@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
   <link rel="stylesheet" href="css/tooplate.css">
   <link rel="stylesheet" href="css/subscription.css">
+  <link rel="stylesheet" href="css/ux-v45.css">
 </head>
 <body data-page="dashboard">
   <div class="app-shell">
@@ -35,7 +36,7 @@
   <article class="stat-card"><div class="stat-icon blue"><i class="fas fa-wallet"></i></div><div class="stat-label">월 환산 구독료</div><strong id="monthly-spend">₩0</strong><small>연간 요금제는 12개월로 나누어 계산</small></article>
   <article class="stat-card"><div class="stat-icon purple"><i class="fas fa-layer-group"></i></div><div class="stat-label">활성 구독 서비스</div><strong id="active-count">0<span class="stat-unit">개</span></strong><small>현재 등록된 서비스 기준</small></article>
   <article class="stat-card"><div class="stat-icon orange"><i class="far fa-calendar-alt"></i></div><div class="stat-label">7일 이내 결제</div><strong id="due-count">0<span class="stat-unit">건</span></strong><small>다가오는 결제 일정 확인</small></article>
-  <article class="stat-card"><div class="stat-icon green"><i class="fas fa-tags"></i></div><div class="stat-label">내 구독 맞춤 혜택</div><strong><a href="discounts.html" class="summary-discount-link">혜택 찾아보기 <i class="fas fa-arrow-right"></i></a></strong><small>서비스명 매칭 · 가상 혜택은 별도 표시</small></article>
+  <article class="stat-card"><div class="stat-icon green"><i class="fas fa-tags"></i></div><div class="stat-label">내 구독 맞춤 혜택</div><strong><a href="discounts.html#benefits" class="summary-discount-link">혜택 찾아보기 <i class="fas fa-arrow-right"></i></a></strong><small>등록한 서비스의 관련 혜택을 확인하세요</small></article>
 </section>
 <div class="content-grid">
   <section class="panel"><div class="panel-header"><div><div class="eyebrow">SPENDING BREAKDOWN</div><h2>카테고리별 월 지출</h2></div><span class="mini-label">월 환산</span></div><div class="chart-holder"><canvas id="categoryChart" aria-label="카테고리별 구독료 차트"></canvas></div><div class="legend-caption">등록한 구독 서비스의 카테고리를 기준으로 계산합니다.</div></section>
@@ -55,6 +56,8 @@
   <script src="js/Chart.min.js"></script>
   <script src="js/api-config.js"></script>
   <script src="js/api-client.js"></script>
+  <script src="js/offer-matcher.js"></script>
+  <script src="js/service-icons.js"></script>
   <script src="js/app.js"></script>
   <script src="js/visitor-tracker.js"></script>
 </body>

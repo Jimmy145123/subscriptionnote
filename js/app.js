@@ -57,6 +57,7 @@
     return String(value === null || value === undefined ? '' : value).replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
   }
   function serviceLogo(s, cls) {
+    if(window.SubscriptionNoteIcons)return window.SubscriptionNoteIcons.html(s.name,s.category,cls);
     const color = catColor(s.category);
     return '<div class="' + cls + '" style="background:' + color + '1b;color:' + color + '">' + escapeHTML((s.name || '?').trim().charAt(0).toUpperCase()) + '</div>';
   }
@@ -213,20 +214,27 @@
     const list=form.querySelector('#service-suggestions');
     const hint=form.querySelector('#service-match-hint');
     if(!matcher||!input||!list||!hint)return;
-    function refresh() {
-      const found=matcher.identify(input.value);
-      const candidates=matcher.suggestions(input.value,12);
-      list.replaceChildren();
-      candidates.forEach(service=>{
-        const option=document.createElement('option');
-        option.value=service.name;
-        option.label=service.aliases.slice(0,3).join(' / ');
-        list.appendChild(option);
-      });
-      hint.textContent=found?'할인 정보 매칭: '+found.name+' · 입력한 이름은 그대로 저장됩니다.':input.value.trim()?'직접 입력 가능 · 정확한 별칭이 없으면 자동 매칭하지 않습니다.':'한글·영문·별칭으로 검색하거나 직접 입력하세요.';
+    if(input.dataset.snSuggestionsBound)return;
+    input.dataset.snSuggestionsBound='yes';
+    const category=form.querySelector('#category');
+    let candidates=[],active=-1;
+    function close(){list.hidden=true;input.setAttribute('aria-expanded','false');input.removeAttribute('aria-activedescendant');active=-1;}
+    function hintText(){const found=matcher.identify(input.value);hint.textContent=found?'할인 정보 매칭: '+found.name+' · 목록 선택 시 정식 이름으로 등록됩니다.':input.value.trim()?'직접 입력할 수 있습니다. 일치하지 않는 이름은 자동 매칭하지 않습니다.':'한글·영문·별칭으로 검색하거나 직접 입력하세요.';}
+    function choose(index){const service=candidates[index];if(service){input.value=service.name;if(category)category.value=service.category;}hintText();close();input.focus();close();}
+    function highlight(index){active=index;Array.from(list.children).forEach((node,i)=>node.setAttribute('aria-selected',String(i===index)));const node=list.children[index];if(node){input.setAttribute('aria-activedescendant',node.id);node.scrollIntoView({block:'nearest'});}}
+    function refresh(){
+      hintText();candidates=matcher.suggestions(input.value,8);list.replaceChildren();active=-1;input.removeAttribute('aria-activedescendant');
+      const add=(service,i)=>{const option=document.createElement('div');option.id='sn-service-option-'+i;option.className='sn-suggestion';option.setAttribute('role','option');option.setAttribute('aria-selected','false');
+        if(service){option.innerHTML=(window.SubscriptionNoteIcons?window.SubscriptionNoteIcons.html(service.name,service.category):'')+'<span class="sn-suggestion-name"><strong>'+escapeHTML(service.name)+'</strong><small>'+escapeHTML(service.aliases.slice(0,2).join(' · '))+'</small></span><span class="sn-suggestion-category">'+escapeHTML(service.category)+'</span>';}
+        else option.textContent='직접 입력한 이름 사용: '+input.value.trim();
+        option.addEventListener('mousedown',e=>e.preventDefault());option.addEventListener('click',()=>choose(i));list.appendChild(option);};
+      candidates.forEach(add);if(input.value.trim())add(null,candidates.length);
+      list.hidden=!list.children.length;input.setAttribute('aria-expanded',String(!list.hidden));
     }
-    input.addEventListener('input',refresh);
-    refresh();
+    input.addEventListener('focus',refresh);input.addEventListener('input',refresh);
+    input.addEventListener('blur',()=>{close();hintText();});
+    input.addEventListener('keydown',e=>{if(e.isComposing||e.keyCode===229)return;if(e.key==='Escape'){close();return;}if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(list.hidden)refresh();const n=list.children.length;if(n)highlight(active<0?(e.key==='ArrowDown'?0:n-1):(active+(e.key==='ArrowDown'?1:-1)+n)%n);}else if(e.key==='Enter'&&!list.hidden&&active>=0){e.preventDefault();choose(active);}});
+    hintText();close();
   }
   function setupForm(isEdit) {
     const form = document.getElementById('subscription-form');
