@@ -40,3 +40,7 @@
 #optimizer-advanced{border:1px solid #e1e8f1;border-radius:12px;padding:14px;margin:10px 0 16px;background:#f9fbfe}
 #optimizer-advanced .optimizer-row input[type=number]{width:100%;min-height:42px;border:1px solid #d5dfed;border-radius:8px;background:#fff;padding:8px 12px;color:#193153;font:inherit;box-sizing:border-box}
 #optimizer-advanced .optimizer-row label{margin:0;color:#40556f;overflow-wrap:anywhere}
+
+.optimizer-results-head {
+    margin-bottom: 16px;
+}
