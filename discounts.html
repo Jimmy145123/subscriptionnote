@@ -12,12 +12,13 @@
   <link rel="stylesheet" href="css/discounts-demo.css">
   <link rel="stylesheet" href="css/optimizer-v3.css">
   <link rel="stylesheet" href="css/ux-v45.css">
+  <link rel="stylesheet" href="css/ux-v48.css">
 </head>
 <body data-page="discounts">
   <div class="app-shell">
     <aside class="side-nav" id="side-nav">
-      <a href="index.html" class="brand"><div class="brand-mark"><i class="fas fa-layer-group"></i></div><div><strong>구독노트</strong><small>SUBSCRIPTION MANAGER</small></div></a>
-      <div class="sidebar-label">WORKSPACE</div>
+      <a href="index.html" class="brand"><div class="brand-mark"><i class="fas fa-layer-group"></i></div><div><strong>구독노트</strong></div></a>
+
       <nav class="nav-links" aria-label="주 메뉴"><a href="index.html" class="nav-link-v2 "><i class="fas fa-home"></i><span>대시보드</span></a>
 <a href="products.html" class="nav-link-v2 "><i class="fas fa-list-alt"></i><span>내 구독</span></a>
 <a href="add-product.html" class="nav-link-v2 "><i class="fas fa-plus-circle"></i><span>구독 등록</span></a>
@@ -27,20 +28,20 @@
       <div class="sidebar-bottom"><div class="sidebar-tip"><i class="far fa-lightbulb"></i><span>구독 결제일을 잊지 않도록<br>한곳에서 관리하세요.</span></div><span class="sidebar-demo">수동 검증 자료 · 가격 변동 가능</span></div>
     </aside>
     <div class="page-main">
-      <header class="topbar"><button class="mobile-menu" id="mobile-menu" aria-label="메뉴 열기"><i class="fas fa-bars"></i></button><span class="breadcrumb">MY WORKSPACE <i class="fas fa-chevron-right"></i> 비용 절약</span><div class="top-actions"><span class="demo-tag"><span class="status-dot"></span> 할인 정보 연결 확인 중</span><a href="products.html" class="profile-circle" title="내 구독 목록"><i class="far fa-user"></i></a></div></header>
+      <header class="topbar"><button class="mobile-menu" id="mobile-menu" aria-label="메뉴 열기"><i class="fas fa-bars"></i></button><span class="breadcrumb">비용 절약</span><div class="top-actions"><span class="demo-tag"><span class="status-dot"></span> 할인 정보 연결 확인 중</span><a href="products.html" class="profile-circle" title="내 구독 목록"><i class="far fa-user"></i></a></div></header>
       <main class="main-content discount-main">
   <div class="page-heading discount-heading">
     <div>
-      <div class="eyebrow">SAVE ON SUBSCRIPTIONS</div>
+
       <h1>구독 비용 절약</h1>
-      <p>내 구독에 맞는 절약 방법을 찾고, 필요한 혜택을 비교하세요.</p>
+      <p>필요한 기능을 유지하면서 더 저렴한 조합을 찾아보세요.</p>
     </div>
     <a class="action muted" href="products.html"><i class="fas fa-layer-group"></i> 내 구독 관리</a>
   </div>
   <section class="discount-hero sn-compact-hero" aria-label="할인 서비스 소개">
     <div>
-      <span class="discount-kicker">공식 혜택 기반</span>
-      <h2>내 구독에 맞는 절약 방법</h2>
+
+      <h2>구독료를 줄여보세요</h2>
       <p>필요한 기능은 유지하고 가입 조건에 맞는 혜택만 비교합니다.</p>
       <a href="#discount-report" class="discount-hero-link">새 할인 정보 제보하기 <i class="fas fa-arrow-right"></i></a>
     </div>
@@ -61,9 +62,9 @@
     <button type="button" id="sn-tab-benefits" aria-pressed="false" aria-controls="discount-finder"><i class="fas fa-tags" aria-hidden="true"></i><span>할인 혜택 찾기<small>공식 혜택 검색 및 조건 확인</small></span></button>
   </nav>
   <section class="panel optimizer-panel" id="cost-optimizer" aria-labelledby="optimizer-heading">
-    <div class="eyebrow">COST OPTIMIZATION</div>
+
     <h2 id="optimizer-heading">내 구독 조합 최적화</h2>
-    <p>필요한 기능은 유지하고, 공식 혜택의 적용 조건에 맞는 구독 조합을 비교합니다.</p>
+
     <div class="optimizer-toolbar"><p id="optimizer-mode" class="optimizer-note" role="status"></p><div class="optimizer-actions"><button type="button" class="action muted" id="optimizer-demo">예시 구독으로 최적화 체험</button><button type="button" class="action muted" id="optimizer-retry" hidden>연결 다시 확인</button><a class="action muted" id="optimizer-add" href="add-product.html" hidden>구독 등록</a></div></div>
     <div class="sn-conditional" id="sn-demo-scenario-wrap" hidden><label for="sn-demo-scenario">평가용 시연 사례</label><select id="sn-demo-scenario"><option value="basic">학생·네이버플러스 결합</option><option value="cards">카드와 결합 상품 비교</option><option value="annual">연간 예산·변경 부담 비교</option><option value="promo">6개월 무료 후 요금 비교 (가상 금액)</option></select><small>조건을 변경하고 다시 계산할 수 있습니다.</small></div>
     <div class="optimizer-step"><h3><span>1</span> 유지할 기능 선택</h3><p class="optimizer-note">현재 필요한 기능을 선택하세요. 기본값은 지금 요금제를 유지합니다.</p><div id="optimizer-profiles"></div><div id="optimizer-promo-rows"></div><p id="sn-mode-hint" class="sn-mode-hint" hidden role="status"></p></div>
@@ -96,7 +97,7 @@
   </section>
   <section class="discount-finder" id="discount-finder" aria-labelledby="discount-list-heading" hidden>
     <div class="discount-finder-top">
-      <div><div class="eyebrow">DISCOVER</div><h2 id="discount-list-heading">할인 혜택 찾아보기</h2><p id="discount-subscription-hint">등록한 구독과 공식 혜택을 비교하고 자격 조건을 확인합니다. 실제 적용 전 공식 안내를 다시 확인하세요.</p></div>
+      <div><h2 id="discount-list-heading">할인 혜택 찾아보기</h2><p id="discount-subscription-hint">등록한 구독과 공식 혜택을 비교하고 자격 조건을 확인합니다. 실제 적용 전 공식 안내를 다시 확인하세요.</p></div>
       <div class="discount-actions"><button type="button" class="action muted" id="discount-demo-subs" disabled>예시 구독으로 검색 체험</button><a class="action muted" href="add-product.html">구독 등록하기</a></div>
     </div>
     <details class="discount-extra-conditions"><summary>기타 할인 조건 (할인 목록에만 적용)</summary><div class="discount-profile-grid"><label>LG U+ VIP/VVIP <select id="discount-elig-uplusVIP"><option value="unknown">확인 전</option><option value="yes">해당</option><option value="no">해당 없음</option></select></label><label>신규 가입 혜택 대상 <select id="discount-elig-newCustomer"><option value="unknown">확인 전</option><option value="yes">가능성 있음</option><option value="no">기존 가입자</option></select></label></div></details>
@@ -112,7 +113,7 @@
     <div class="discount-card-grid" id="discount-card-grid" aria-live="polite"></div>
   </section>
   <section class="discount-report panel" hidden id="discount-report" aria-labelledby="discount-report-heading">
-    <div class="discount-report-intro"><div class="eyebrow">COMMUNITY REPORT</div><h2 id="discount-report-heading">새로운 할인 정보를 발견하셨나요?</h2><p>혜택의 출처 링크와 조건을 알려주세요. 제출된 정보는 검토 후 공개되며, 제보 즉시 추천 목록에 노출되지 않습니다.</p></div>
+    <div class="discount-report-intro"><h2 id="discount-report-heading">새로운 할인 정보를 발견하셨나요?</h2><p>혜택의 출처 링크와 조건을 알려주세요. 제출된 정보는 검토 후 공개되며, 제보 즉시 추천 목록에 노출되지 않습니다.</p></div>
     <form id="discount-report-form" novalidate>
       <div class="discount-form-grid">
         <div class="field"><label for="discount-service">구독 서비스 <span>*</span></label><input id="discount-service" required maxlength="80" placeholder="예: 멜론"></div>

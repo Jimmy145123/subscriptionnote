@@ -146,3 +146,7 @@ node scripts/check-build.cjs
 - GitHub 소스의 접근 권한과 실제 서비스 배포 상태, 무인 발송, 모바일 렌더링은 최종 제출 전에 별도로 확인해야 합니다.
 
 UI 출처: [Tooplate 2108 Dashboard](https://www.tooplate.com/view/2108-dashboard). 포함된 서드파티 코드와 `LICENSE-fullcalendar.txt` 참고.
+
+### v4.8 화면 정리
+
+최종 UI 수정은 [v4.8 변경 사항](docs/V48_DESIGN.md)을 참고하세요. 계산 엔진과 서버 배포 설정은 v4.7과 동일합니다.
