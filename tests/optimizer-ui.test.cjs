@@ -8,23 +8,23 @@ const current='2026-11-27T03:00:00Z';
 class FixedDate extends Date {constructor(...a){super(...(a.length?a:[current]));}static now(){return Date.parse(current);}}
 const flush=()=>new Promise(r=>setImmediate(r));
 function makePage({online=false,fail=false,hold=false,holdMonitor=false,customRows=null}={}){
-  let profiles=[],cardRows=[],ctx,pending=[],calls=0,finishMonitor;
+  let profiles=[],cardRows=[],promoRows=[],ctx,pending=[],calls=0,finishMonitor;
   const elements={};
   function element(id){
     let text='',markup='';const events={};
     return {id,value:'',checked:false,hidden:false,disabled:false,dataset:{},classList:{toggle(){},remove(){},add(){}},setAttribute(){},
       addEventListener(type,cb){(events[type]||=[]).push(cb);},fire(type){for(const cb of events[type]||[])cb.call(this,{target:this,preventDefault(){}});},click(){if(!this.disabled)this.fire('click');},
-      get textContent(){return text||markup;},set textContent(v){text=String(v);markup='';},get innerHTML(){return markup;},set innerHTML(v){markup=String(v);text='';if(id==='optimizer-profiles')profiles=Array.from(markup.matchAll(/<select data-optimizer-row="(\d+)"[^>]*>(.*?)<\/select>/g),m=>{const e=element('row'+m[1]);e.dataset.optimizerRow=m[1];e.value='keep';return e;});if(id==='optimizer-card-rows')cardRows=Array.from(markup.matchAll(/data-card-row="(\d+)"/g),m=>{const e=element('card'+m[1]);e.dataset.cardRow=m[1];return e;});}};
+      get textContent(){return text||markup;},set textContent(v){text=String(v);markup='';},get innerHTML(){return markup;},set innerHTML(v){markup=String(v);text='';if(id==='optimizer-profiles')profiles=Array.from(markup.matchAll(/<select data-optimizer-row="(\d+)"[^>]*>(.*?)<\/select>/g),m=>{const e=element('row'+m[1]);e.dataset.optimizerRow=m[1];e.value='keep';return e;});if(id==='optimizer-promo-rows')promoRows=Array.from(markup.matchAll(/data-promo-renewal="(\d+)"/g),m=>{const e=element('promo'+m[1]);e.dataset.promoRenewal=m[1];elements['sn-promo-'+m[1]]=element('sn-promo-'+m[1]);return e;});if(id==='optimizer-card-rows')cardRows=Array.from(markup.matchAll(/data-card-row="(\d+)"/g),m=>{const e=element('card'+m[1]);e.dataset.cardRow=m[1];return e;});}};
   }
   for(const m of html.matchAll(/\bid="([^"]+)"/g))elements[m[1]]=element(m[1]);
   const storage=new Map([['subscription-notebook-owner-v1','a'.repeat(32)],['subscription-note-discount-conditions-v1',JSON.stringify({student:'yes',naverPlus:'yes',uplusVIP:'no'})]]);
   const rows=customRows||[{id:'a',name:'Spotify',amount:11990,cycle:'monthly'},{id:'b',name:'넷플릭스',amount:13500,cycle:'monthly'},{id:'c',name:'네이버플러스',amount:4900,cycle:'monthly'}];
   const head={appendChild(script){calls++;script.parentNode=head;const u=new URL(script.src,'https://example.test');const callback=u.searchParams.get('callback'),table=u.searchParams.get('table');const complete=()=>ctx[callback](fail?{success:false,error:'mock failure'}:{success:true,data:table==='subscriptions'?rows:ctx.SubscriptionNoteOfficialOffers.filter(o=>o.status==='approved')});if(hold)pending.push(complete);else queueMicrotask(complete);},removeChild(){}};
-  const document={getElementById:id=>elements[id]||null,querySelectorAll:q=>q==='[data-optimizer-row]'?profiles:q==='[data-card-row]'?cardRows:[],createElement:()=>({}),head};
+  const document={getElementById:id=>elements[id]||null,querySelectorAll:q=>q==='[data-optimizer-row]'?profiles:q==='[data-card-row]'?cardRows:q==='[data-promo-renewal]'?promoRows:[],createElement:()=>({}),head};
   ctx=vm.createContext({document,Date:FixedDate,URL,URLSearchParams,Intl,AbortSignal,crypto:crypto.webcrypto,localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},fetch:async()=>{if(holdMonitor)await new Promise(resolve=>finishMonitor=resolve);return {ok:true,json:async()=>({schemaVersion:1,checkedAt:'2026-11-25',sources:{}})};},setTimeout,clearTimeout,Math,console});ctx.window=ctx;ctx.SUBSCRIPTION_API_URL=online?'/mock':'';
   ctx.SubscriptionNoteRequest=(_endpoint,{table})=>new Promise((resolve,reject)=>{calls++;const complete=()=>fail?reject(Error('mock failure')):resolve({success:true,data:table==='subscriptions'?rows:ctx.SubscriptionNoteOfficialOffers.filter(o=>o.status==='approved')});if(hold)pending.push(complete);else queueMicrotask(complete);});
   for(const f of ['offer-matcher.js','service-icons.js','verified-offers.js','offer-health.js','subscription-optimizer.js','discounts.js'])vm.runInContext(src(f),ctx,{filename:f});
-  return {e:id=>elements[id],profiles:()=>profiles,cardRows:()=>cardRows,storage,finishMonitor(){finishMonitor();},finish(){hold=false;fail=false;pending.splice(0).forEach(f=>f());},allow(){fail=false;},calls:()=>calls};
+  return {e:id=>elements[id],profiles:()=>profiles,cardRows:()=>cardRows,promoRows:()=>promoRows,storage,finishMonitor(){finishMonitor();},finish(){hold=false;fail=false;pending.splice(0).forEach(f=>f());},allow(){fail=false;},calls:()=>calls};
 }
 function result(p,expected){assert.match(p.e('optimizer-result').innerHTML,new RegExp(expected+'원'));}
 (async()=>{
@@ -61,6 +61,8 @@ function result(p,expected){assert.match(p.e('optimizer-result').innerHTML,new R
  pair.e('optimizer-shinhan').checked=false;pair.e('optimizer-advanced').fire('change');pair.cardRows().forEach(x=>x.checked=false);pair.e('optimizer-run').click();result(pair,'24,400');
  pair.e('optimizer-kb-limit').value='6000';pair.e('optimizer-run').click();assert.match(pair.e('optimizer-result').textContent,/올바른 정수/);
  const edu=makePage({online:true,customRows:[{id:'edu',name:'노션',amount:12000,cycle:'monthly'}]});await flush();assert.equal(edu.e('optimizer-advanced').hidden,true);edu.e('optimizer-run').click();result(edu,'12,000');edu.profiles()[0].value='edu';edu.e('optimizer-run').click();result(edu,'0');
+ const promo=makePage({online:true,customRows:[{id:'fm',name:'Frontend Masters',amount:40000,cycle:'monthly'}]});await flush();assert.equal(promo.e('sn-promo-0').hidden,true);promo.profiles()[0].value='promo';promo.e('optimizer-profiles').fire('change');assert.equal(promo.e('sn-promo-0').hidden,false);promo.e('optimizer-run').click();assert.match(promo.e('optimizer-result').textContent,/무료 기간 종료 후 실제 월 요금/);promo.promoRows()[0].value='40000';promo.e('optimizer-run').click();result(promo,'20,000');assert.match(promo.e('optimizer-result').innerHTML,/12개월 예상 지출 비교/);assert.match(promo.e('optimizer-result').innerHTML,/변경 부담과 절약액 비교/);promo.profiles()[0].value='keep';promo.e('optimizer-profiles').fire('change');assert.equal(promo.promoRows()[0].value,'');assert.equal(promo.e('sn-promo-0').hidden,true);promo.e('optimizer-run').click();result(promo,'40,000');
+ console.log('PASS: v4.6 promotion input guard, reset, normalized cashflow and frontier display.');
  console.log('PASS: v4.5 conditional controls, 5 payment/bundle cases, 4 annual budget cases, education, invalid values, tabs and filters.');
  console.log('PASS: unified eligibility, prefilled demo, no demo consent persistence, pending API response isolation, search result retention, real-mode safe defaults, error/retry.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

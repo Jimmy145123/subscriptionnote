@@ -17,6 +17,10 @@
   // Explicit per-product confirmations, not a blanket student flag.
   const EDUCATION={notion:'catalog-v42-notion-education',figma:'catalog-v42-figma-edu',githubcopilot:'catalog-v42-copilot-student',jetbrains:'catalog-v42-jetbrains-edu',autodesk:'catalog-v42-autodesk-edu',github:'catalog-v43-github-pro-edu',termius:'catalog-v43-termius-edu',unity:'catalog-v43-unity-edu'};
   Object.keys(EDUCATION).forEach(k=>{PROFILES[k]=[['edu','공식 교육 플랜 자격·기능·사용 목적 및 12개월 무료 유지 가능 확인']];});
+  // Only catalog promotions with a known full duration and explicit account-level consent.
+  const PROMOTIONS={frontendmasters:{id:'catalog-v43-frontendmasters-edu',months:6}};
+  Object.keys(PROMOTIONS).forEach(k=>{PROFILES[k]=[['promo','학생 무료 기간 적용 가능 · 종료 후 월간 구독 유지']];});
+  function promotion(name){const key=Matcher.normalizedService(name);return Object.prototype.hasOwnProperty.call(PROMOTIONS,key)?PROMOTIONS[key]:null;}
   const CARDS=[
     {key:'kb',id:'catalog-v43-kb-need-pay',name:'KB NEED Pay',rate:30,perCharge:3000,cap:5000,services:['netflix','youtube-premium','disney','tving','wavve','spotify','naverplus','kurly','baeminclub']},
     {key:'shinhan',id:'catalog-v43-shinhan-subscribe',name:'신한 구독 좋아요',rate:100,perCharge:Infinity,cap:20000,services:['netflix','youtube-premium','disney','tving','watcha','wavve','melon','genie','millie','ridiselect','coupangwow','naverplus','yogipass','tworld','laundry']}
@@ -63,7 +67,7 @@
       const upfront=sources.some(o=>['annual_exact','annual_prepaid'].includes(o.priceModel))?annual:0;
       options.push({indices,annual,title,sources,detail,kind,upfront,...extra,mask:indices.reduce((m,i)=>m|bit(i),0n)});return true;
     }
-    rows.forEach((r,i)=>add([i],costs[i],r.name+' 유지',[], '등록한 결제액 유지','keep'));
+    rows.forEach((r,i)=>add([i],costs[i],r.name+' 유지',[], '등록한 결제액 유지','keep',{billing:r.cycle}));
     const selected=(i,allowed)=>count[keys[i]]===1&&allowed.includes(modes[i]);
     const offer=(id,model)=>{
       const o=approved.get(id);
@@ -94,6 +98,16 @@
         else if(!o||o.validUntil)diagnose(i,id,unavailable(id));
         else if(!add([i],0,o.title,[o],o.conditions+' · 자격 및 무료 이용이 12개월 유지된다고 확인한 경우','switch'))diagnose(i,id,'현재 비용보다 저렴하지 않음');
       }
+      const promo=promotion(r.name);
+      if(promo){
+        const o=approved.get(promo.id), renewal=cfg.promoRenewals&&cfg.promoRenewals[i];
+        if(!selected(i,['promo'])||r.cycle!=='monthly'||!Number.isSafeInteger(renewal)||renewal<=0||renewal>100000000)diagnose(i,promo.id,'월간 구독·계정 자격·무료 기간 및 종료 후 실제 원화 월 요금 미확인');
+        else if(!o||o.validUntil)diagnose(i,promo.id,unavailable(promo.id));
+        else {
+          const monthlyCosts=Array.from({length:12},(_,m)=>m<promo.months?0:renewal);
+          if(!add([i],monthlyCosts.reduce((a,b)=>a+b,0),o.title,[o],o.conditions+' · 본인 계정에서 전체 무료 기간·기존 결제 종료·동일 기능 확인. 종료 후 월 '+renewal+'원으로 다시 가입하는 가정','switch',{monthlyCosts,promotionMonths:promo.months,billing:'monthly'}))diagnose(i,promo.id,'무료 기간 종료 후 비용까지 포함하면 현재보다 저렴하지 않음');
+        }
+      }
       if(keys[i]==='spotify'){
         standalone(i,'verified-spotify-student','plan_switch',['online','offline'],null,cfg.studentConfirmed===true);
         standalone(i,'verified-spotify-basic','plan_switch',['online']);
@@ -119,11 +133,11 @@
       if(cfg.naverConfirmed!==true||eligible.naverPlus!=='yes'){diagnose(i,b[0],'멤버십 가입 및 콘텐츠 변경 조건 미확인');return;}
       if(!approved.has(b[0])){diagnose(i,b[0],unavailable(b[0]));return;}
       const o=offer(b[0],'existing_membership');if(!o){diagnose(i,b[0],'결합 상품 적용 조건 미충족');return;}
-      const variants=[{annual:costs[naver],sources:[],label:'기존 멤버십 유지'}];
+      const variants=[{annual:costs[naver],sources:[],label:'기존 멤버십 유지',billing:rows[naver].cycle}];
       const annual=priced('verified-naverplus-annual','annual_prepaid');
-      if(annual&&cfg.annualConfirmed===true&&selected(naver,['membership'])) variants.push({annual:annual.offerMonthlyKRW*12,sources:[annual],label:'연간 멤버십 전환'});
+      if(annual&&cfg.annualConfirmed===true&&selected(naver,['membership'])) variants.push({annual:annual.offerMonthlyKRW*12,sources:[annual],label:'연간 멤버십 전환',billing:'yearly'});
       let added=false;
-      for(const v of variants) if(add([naver,i],v.annual,'네이버플러스 + '+o.title.split('에서 ').pop(),[o,...v.sources],v.label+' · 콘텐츠 1종 선택 · '+o.conditions,'bundle'))added=true;
+      for(const v of variants) if(add([naver,i],v.annual,'네이버플러스 + '+o.title.split('에서 ').pop(),[o,...v.sources],v.label+' · 콘텐츠 1종 선택 · '+o.conditions,'bundle',{billing:v.billing}))added=true;
       if(!added)diagnose(i,b[0],'현재 결제액보다 저렴하지 않음');
     });
     // Contract is a separate consent from annual prepayment. Never combine partner billing with card discounts.
@@ -154,12 +168,16 @@
     CARDS.forEach((c,k)=>{if(cfg.cardLimits&&cfg.cardLimits[c.key]>0&&!caps[k])notes.push(c.name+': 공식 출처 또는 입력 한도 확인 필요 (자동 계산 제외)');});
     const budget=cfg.prepayBudget==null?baseline:cfg.prepayBudget;
     if(!Number.isSafeInteger(budget)||budget<0)return {status:'invalid_budget'};
-    const {best,chosen,visited,pruned,complete}=searchConstrained(rows.length,options,baseline,caps,budget);
+    const primary=searchConstrained(rows.length,options,baseline,caps,budget);
+    const frontier=cfg.recommendations===true?searchFrontier(rows.length,options,baseline,caps,budget,primary):null;
+    const {best,visited,pruned,complete}=primary;
+    // Among equal-cost solutions, prefer the one affecting fewer registrations if discovered.
+    const chosen=frontier?frontier.points.find(p=>p.best===best).chosen:primary.chosen;
     const supported=new Set(options.flatMap(o=>o.sources.map(s=>s.id)));
     const cardSavings=chosen.reduce((sum,o)=>sum+(o.cardAppliedAnnual||0),0);
     const upfront=chosen.reduce((sum,o)=>sum+(o.upfront||0),0);
     return {status:'ok',baselineAnnual:baseline,optimizedAnnual:best,savingsAnnual:baseline-best,
-      selected:chosen.map(({mask,...rest})=>rest),candidateCount:options.length,visited,pruned,complete,cardSavings,upfront,supportedOfferCount:supported.size,notes,diagnostics,
+      selected:chosen.map(({mask,...rest})=>rest),changedRows:changedCount(chosen),cashflow:cashflow(chosen),baselineCashflow:cashflow(options.filter(o=>o.kind==='keep'&&o.cardIndex===undefined)),frontier:frontier?{complete:frontier.complete,visited:frontier.visited,points:frontier.points.map(p=>({annual:p.best,changes:changedCount(p.chosen),upfront:p.chosen.reduce((a,o)=>a+(o.upfront||0),0),selected:p.chosen.map(({mask,...rest})=>rest)}))}:null,candidateCount:options.length,visited,pruned,complete,cardSavings,upfront,supportedOfferCount:supported.size,notes,diagnostics,
       alternatives:options.filter(o=>o.kind!=='keep'&&o.cardIndex===undefined&&!chosen.some(x=>x.mask===o.mask&&x.title===o.title)).map(({mask,...rest})=>rest)};
   }
   // Same search kernel for real optimizer and bounded synthetic benchmark.
@@ -188,37 +206,72 @@
   // Exact constrained set partition. Each monthly recurring card transaction consumes
   // a shared remaining cap once; no two cards can pay the same candidate.
   // All net incremental costs are nonnegative. Relaxing caps/budget gives a valid lower bound.
-  function searchConstrained(rowCount,options,baseline,caps=[],budget=baseline,limit=150000){
+  function searchConstrained(rowCount,options,baseline,caps=[],budget=baseline,limit=150000,maxChanges=rowCount){
     const full=(1n<<BigInt(rowCount))-1n,bit=i=>1n<<BigInt(i);
     const optimistic=o=>o.annual-12*Math.min(o.potential||0,caps[o.cardIndex]||0);
     const byRow=Array.from({length:rowCount},(_,i)=>options.filter(o=>o.indices.includes(i)).sort((a,b)=>optimistic(a)-optimistic(b)||b.indices.length-a.indices.length));
     const lower=byRow.map(opts=>Math.min(...opts.map(o=>Math.floor(optimistic(o)/o.indices.length))));
     let best=baseline,chosen=options.filter(o=>o.kind==='keep'&&o.cardIndex===undefined),visited=0,pruned=0,complete=true;
     const memo=new Map();
-    function dfs(mask,cost,remaining,used,path){
+    function dfs(mask,cost,remaining,used,changes,path){
       if(!complete)return;
-      if(++visited>limit){complete=false;return;}
+      if(visited>=limit){complete=false;return;}
+      visited++;
       if(cost>=best){pruned++;return;}
       if(mask===full){best=cost;chosen=path.slice();return;}
       let bound=cost,i=-1;
       for(let j=0;j<rowCount;j++)if(!(mask&bit(j))){if(i<0)i=j;bound+=lower[j];}
       if(bound>=best){pruned++;return;}
-      const key=mask.toString()+'|'+remaining.join(',')+'|'+used;
+      const key=mask.toString()+'|'+remaining.join(',')+'|'+used+(maxChanges<rowCount?'|'+changes:'');
       if(memo.has(key)&&memo.get(key)<=cost){pruned++;return;}
       memo.set(key,cost);
       for(const o of byRow[i]){
         const nextUsed=used+(o.upfront||0);
-        if((mask&o.mask)||nextUsed>budget){pruned++;continue;}
+        const nextChanges=changes+optionChanges(o);
+        if((mask&o.mask)||nextUsed>budget||nextChanges>maxChanges){pruned++;continue;}
         const next=remaining.slice();let discount=0;
         if(o.cardIndex!==undefined){discount=Math.min(next[o.cardIndex],o.potential||0);if(!discount)continue;next[o.cardIndex]-=discount;}
         const applied=12*discount;
         path.push({...o,grossAnnual:o.annual,annual:o.annual-applied,cardAppliedAnnual:applied});
-        dfs(mask|o.mask,cost+o.annual-applied,next,nextUsed,path);path.pop();
+        dfs(mask|o.mask,cost+o.annual-applied,next,nextUsed,nextChanges,path);path.pop();
         if(!complete)break;
       }
     }
-    dfs(0n,0,caps.slice(),0,[]);
+    dfs(0n,0,caps.slice(),0,0,[]);
     return {best,chosen,visited,pruned,complete};
   }
-  return {solve,profiles,annualCost,KEEP,MAX_ROWS,searchExactCover,searchConstrained,cardSupported};
+  // Count affected registrations, including payment changes and all members of a bundle.
+  function optionChanges(o){return o.kind==='keep'&&o.cardIndex===undefined?0:o.indices.length;}
+  function changedCount(chosen){return chosen.reduce((n,o)=>n+optionChanges(o),0);}
+  // Epsilon-constraint method: repeatedly solve with strictly fewer affected rows.
+  // Equal-cost points with more affected rows are dominated. A shared extra node
+  // budget avoids blocking the browser for 30 separate unrestricted searches.
+  function searchFrontier(n,options,baseline,caps,budget,primary,limit=100000){
+    let visited=0,complete=primary.complete;
+    const points=[primary,{best:baseline,chosen:options.filter(o=>o.kind==='keep'&&o.cardIndex===undefined)}];
+    let max=changedCount(primary.chosen)-1;
+    while(complete&&max>0){
+      if(visited>=limit){complete=false;break;}
+      const p=searchConstrained(n,options,baseline,caps,budget,limit-visited,max);
+      visited+=p.visited;points.push(p);
+      if(!p.complete){complete=false;break;}
+      max=changedCount(p.chosen)-1;
+    }
+    const sorted=points.sort((a,b)=>changedCount(a.chosen)-changedCount(b.chosen)||a.best-b.best);
+    let lowest=Infinity;
+    return {complete,visited,points:sorted.filter(p=>{if(p.best>=lowest)return false;lowest=p.best;return true;})};
+  }
+  // 12 billing periods aligned to the hypothetical transition, not calendar dates.
+  // Existing annual renewals are placed in period 1 too; no extra prepay budget used.
+  function cashflow(chosen){
+    const result=Array(12).fill(0);
+    for(const o of chosen){
+      const gross=o.grossAnnual??o.annual;
+      const discount=(o.cardAppliedAnnual||0)/12;
+      const monthly=o.monthlyCosts||Array.from({length:12},(_,m)=>o.upfront||o.billing==='yearly'?(m===0?gross:0):gross/12);
+      monthly.forEach((v,m)=>result[m]+=v-discount);
+    }
+    return result;
+  }
+  return {solve,profiles,promotion,annualCost,KEEP,MAX_ROWS,searchExactCover,searchConstrained,searchFrontier,changedCount,cashflow,cardSupported};
 });

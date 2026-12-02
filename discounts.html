@@ -64,7 +64,7 @@
     <h2 id="optimizer-heading">내 구독 조합 최적화</h2>
     <p>필요한 기능은 유지하고, 공식 혜택의 적용 조건에 맞는 구독 조합을 비교합니다.</p>
     <div class="optimizer-toolbar"><p id="optimizer-mode" class="optimizer-note" role="status"></p><div class="optimizer-actions"><button type="button" class="action muted" id="optimizer-demo">예시 구독으로 최적화 체험</button><button type="button" class="action muted" id="optimizer-retry" hidden>연결 다시 확인</button><a class="action muted" id="optimizer-add" href="add-product.html" hidden>구독 등록</a></div></div>
-    <div class="optimizer-step"><h3><span>1</span> 유지할 기능 선택</h3><p class="optimizer-note">현재 필요한 기능을 선택하세요. 기본값은 지금 요금제를 유지합니다.</p><div id="optimizer-profiles"></div><p id="sn-mode-hint" class="sn-mode-hint" hidden role="status"></p></div>
+    <div class="optimizer-step"><h3><span>1</span> 유지할 기능 선택</h3><p class="optimizer-note">현재 필요한 기능을 선택하세요. 기본값은 지금 요금제를 유지합니다.</p><div id="optimizer-profiles"></div><div id="optimizer-promo-rows"></div><p id="sn-mode-hint" class="sn-mode-hint" hidden role="status"></p></div>
     <div class="optimizer-step"><h3><span>2</span> 적용 가능한 조건 확인</h3>
       <fieldset class="optimizer-checks"><legend class="sr-only">추가 적용 조건 (본인 확인)</legend>
         <label id="sn-student-option"><input type="checkbox" id="optimizer-student"><span><strong>Spotify 학생 요금제</strong><small>대학 재학 및 연령·인증·이용 기간 조건을 충족합니다.</small></span></label>
@@ -89,8 +89,8 @@
     </details>
     <div class="optimizer-actions optimizer-compute"><button type="button" class="action primary" id="optimizer-run" disabled>최적의 구독 조합 찾기</button><button type="button" class="action muted" id="optimizer-reset">조건 초기화</button></div>
     <div id="optimizer-result" aria-live="polite"></div>
-    <p class="optimizer-note">승인된 가격 스냅샷과 지원 서비스만 비교합니다. 실시간 가격·전환 수수료·환불액·일시적 무료 혜택은 반영하지 않습니다. 실제 가입·해지는 직접 진행해야 합니다. 기존 약정·선결제 잔여기간과 중복 청구를 확인한 후 적용하세요.</p>
-    <details class="optimizer-scope"><summary>최적화 지원 범위 및 제한</summary><p>기존 요금제·결합·연간 결제에 교육 플랜, 유독 약정 결합 및 두 카드의 직접 월 정기결제를 비교합니다. 확인되지 않은 통신사 전환, 가족 공유, 기간 한정 체험, 해외 통화 가격은 안내용입니다. 12개월 동안 입력 조건이 유지된다는 가정의 예상 비용이며, 카드 연회비와 통신료는 기존 지출로 유지한다고 가정합니다. 체크한 조건은 이 화면의 할인 목록에도 반영되며 실제 자격 인증은 아닙니다.</p></details>
+    <p class="optimizer-note">승인된 가격 스냅샷과 지원 서비스만 비교합니다. 실시간 가격·전환 수수료·환불액은 반영하지 않습니다. 일부 기간 한정 혜택은 확인한 종료 후 원화 가격을 입력해야 비교합니다. 실제 가입·해지는 직접 진행해야 합니다. 기존 약정·선결제 잔여기간과 중복 청구를 확인한 후 적용하세요.</p>
+    <details class="optimizer-scope"><summary>최적화 지원 범위 및 제한</summary><p>기존 요금제·결합·연간 결제에 교육 플랜, 유독 약정 결합 및 두 카드의 직접 월 정기결제를 비교합니다. 확인되지 않은 통신사 전환, 가족 공유, 대부분의 기간 한정 체험, 해외 통화 가격은 안내용입니다. Frontend Masters의 학생 6개월 혜택만 계정별 자격과 종료 후 월간 원화 결제액을 확인한 경우 비교합니다. 12개월 동안 입력 조건이 유지된다는 가정의 예상 비용이며, 카드 연회비와 통신료는 기존 지출로 유지한다고 가정합니다. 체크한 조건은 이 화면의 할인 목록에도 반영되며 실제 자격 인증은 아닙니다.</p></details>
   </section>
   <section class="discount-finder" id="discount-finder" aria-labelledby="discount-list-heading" hidden>
     <div class="discount-finder-top">

@@ -1,0 +1,21 @@
+# v4.6 — Final optimizer candidate
+
+## Model and guarantees
+
+The primary objective remains minimum integer KRW cost over 12 billing periods, subject to exact coverage of registered subscriptions, explicit feature and eligibility confirmations, disjoint bundles, existing card caps and a new-prepayment budget. Each candidate has a nonnegative annual cost. Card candidates consume monthly caps for identical recurring monthly bills; promotions do not stack with cards.
+
+The second objective is the number of affected subscription registrations: a plan or payment change affects one row, and a bundle affects all covered rows. It is not the number of clicks or actual cancellation transactions. For a cap K on affected rows, the same branch-and-bound search adds the used change count to its state and memo key. Starting with the minimum cost solution, repeatedly reduce K to the returned affected count minus one. The constrained optimum bounds all solutions under that K. Removing equal-cost points with more changes yields the nondominated cost/change points, not all distinct equivalent plans. With a complete primary search and completed frontier search, every nondominated cost/change value in the generated candidate set is represented. The frontier shares an extra 100,000-node budget; primary search retains its 150,000-node limit. If either is incomplete, the UI labels it accordingly. The balanced alternative is the fewest affected rows among discovered points that realize at least half the maximum discovered savings. Prepayment remains a hard constraint, and the existing no-new-prepayment scenario is a separate comparison, not a third Pareto dimension.
+
+## Time-limited offer and spending projection
+
+Only the existing approved `catalog-v43-frontendmasters-edu` (official page https://frontendmasters.com/welcome/github-student-developers/) is added to the priced candidate set. The user selects the promotion profile and enters a positive monthly KRW amount after the trial. They must confirm account-specific eligibility, full six-month duration, retained features and no overlapping charges. Months 1–6 are zero; months 7–12 use the entered paid monthly amount. No automatic FX conversion, no card stacking, no assumed automatic renewal. DataCamp's 3-month benefit is not priced because its official terms exclude existing paid subscribers (https://www.datacamp.com/ko/github-students). Existing DB snapshots and approval dates are not modified.
+
+The spending comparison is a normalized 12-period transition scenario, not a real calendar cash-flow forecast: all annual charges are placed in period 1 (including existing annual renewals, which do not use new prepayment budget). Actual nextDate, remaining prepaid balance, cancellation/refunds, transition delays, taxes/FX uncertainty, and real card statement settlement dates are outside the model. Prices and eligibility are assumed stable except for the explicit promotion. The 12 period sums equal the corresponding annual totals. Current source freshness/approval and exact catalog match still gate candidate generation.
+
+## Verification and deployment
+
+- Apply on v4.5; no Apps Script, Sheets or trigger changes.
+- Run `node tests/v46-frontier.test.cjs` (300 seeded independent exhaustive cost/change comparisons, existing caps, budget, incomplete search and period sums), `node tests/optimizer-ui.test.cjs`, and the existing CI suite.
+- Browser smoke test: Disney+ 9,900/month plus Nintendo Switch Online 5,900/month, both annual-compatible, prepay allowed. Unlimited: points (0,189600),(1,143700),(2,123900) KRW/year. At 30,000 budget: (0,189600),(1,143700); recommended month 1 is 34,800 and months 2–12 are 9,900.
+- Frontend Masters test with hypothetical registered 40,000/month, confirmed promo profile and entered renewal 40,000: annual 240,000, monthly average 20,000. Periods 1–6 zero, 7–12 40,000. At entered renewal 80,000 the original 480,000/year is retained; blank/invalid input is rejected. Requires offer freshness/availability. Test numbers are hypothetical, not official Korean prices.
+- Regression: repeat v4.4 test 1 and test 2 on live page, check education and invalid inputs, verify mobile layout and email/trigger separately. Activate server secret only after the documented v4 migration procedure is verified. No new code paths change the backend.
