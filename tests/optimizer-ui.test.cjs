@@ -5,9 +5,9 @@ const assert=require('node:assert/strict'), fs=require('node:fs'),vm=require('no
 const html=fs.readFileSync('discounts.html','utf8');
 const src=f=>fs.readFileSync('js/'+f,'utf8');
 const current='2026-11-27T03:00:00Z';
-class FixedDate extends Date {constructor(...a){super(...(a.length?a:[current]));}static now(){return Date.parse(current);}}
 const flush=()=>new Promise(r=>setImmediate(r));
-function makePage({online=false,fail=false,hold=false,holdMonitor=false,customRows=null}={}){
+function makePage({online=false,fail=false,hold=false,holdMonitor=false,customRows=null,monitor=null,now=current}={}){
+  class TestDate extends Date {constructor(...a){super(...(a.length?a:[now]));}static now(){return Date.parse(now);}}
   let profiles=[],cardRows=[],promoRows=[],ctx,pending=[],calls=0,finishMonitor;
   const elements={};
   function element(id){
@@ -21,13 +21,25 @@ function makePage({online=false,fail=false,hold=false,holdMonitor=false,customRo
   const rows=customRows||[{id:'a',name:'Spotify',amount:11990,cycle:'monthly'},{id:'b',name:'넷플릭스',amount:13500,cycle:'monthly'},{id:'c',name:'네이버플러스',amount:4900,cycle:'monthly'}];
   const head={appendChild(script){calls++;script.parentNode=head;const u=new URL(script.src,'https://example.test');const callback=u.searchParams.get('callback'),table=u.searchParams.get('table');const complete=()=>ctx[callback](fail?{success:false,error:'mock failure'}:{success:true,data:table==='subscriptions'?rows:ctx.SubscriptionNoteOfficialOffers.filter(o=>o.status==='approved')});if(hold)pending.push(complete);else queueMicrotask(complete);},removeChild(){}};
   const document={getElementById:id=>elements[id]||null,querySelectorAll:q=>q==='[data-optimizer-row]'?profiles:q==='[data-card-row]'?cardRows:q==='[data-promo-renewal]'?promoRows:[],createElement:()=>({}),head};
-  ctx=vm.createContext({document,Date:FixedDate,URL,URLSearchParams,Intl,AbortSignal,crypto:crypto.webcrypto,localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},fetch:async()=>{if(holdMonitor)await new Promise(resolve=>finishMonitor=resolve);return {ok:true,json:async()=>({schemaVersion:1,checkedAt:'2026-11-25',sources:{}})};},setTimeout,clearTimeout,Math,console});ctx.window=ctx;ctx.SUBSCRIPTION_API_URL=online?'/mock':'';
+  ctx=vm.createContext({document,Date:TestDate,URL,URLSearchParams,Intl,AbortSignal,crypto:crypto.webcrypto,localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},fetch:async()=>{if(holdMonitor)await new Promise(resolve=>finishMonitor=resolve);return {ok:true,json:async()=>(monitor||{schemaVersion:1,checkedAt:'2026-11-25',sources:{}})};},setTimeout,clearTimeout,Math,console});ctx.window=ctx;ctx.SUBSCRIPTION_API_URL=online?'/mock':'';
   ctx.SubscriptionNoteRequest=(_endpoint,{table})=>new Promise((resolve,reject)=>{calls++;const complete=()=>fail?reject(Error('mock failure')):resolve({success:true,data:table==='subscriptions'?rows:ctx.SubscriptionNoteOfficialOffers.filter(o=>o.status==='approved')});if(hold)pending.push(complete);else queueMicrotask(complete);});
   for(const f of ['offer-matcher.js','service-icons.js','verified-offers.js','offer-health.js','subscription-optimizer.js','discounts.js'])vm.runInContext(src(f),ctx,{filename:f});
   return {e:id=>elements[id],profiles:()=>profiles,cardRows:()=>cardRows,promoRows:()=>promoRows,storage,finishMonitor(){finishMonitor();},finish(){hold=false;fail=false;pending.splice(0).forEach(f=>f());},allow(){fail=false;},calls:()=>calls};
 }
 function result(p,expected){assert.match(p.e('optimizer-result').innerHTML,new RegExp(expected+'원'));}
 (async()=>{
+ // Historical demo must be independent of live date, failed official sources, and actual rows.
+ const freshBlocked=makePage({online:true,now:'2026-12-02T03:00:00Z',monitor:{schemaVersion:1,checkedAt:'2026-12-02',sources:{'https://www.disneyplus.com/ko-kr?cid=DSS-Search-Google-15163668928-':{state:'needs_review'},'https://www.nintendo.co.kr/support/switch/nintendo_switch_online/03.html':{state:'unreachable'}}},customRows:[{id:'d',name:'Disney+',amount:9900,cycle:'monthly'},{id:'n',name:'Nintendo Switch Online',amount:5900,cycle:'monthly'}]});await flush();freshBlocked.profiles()[0].value='annual-standard';freshBlocked.profiles()[1].value='annual-personal';freshBlocked.e('optimizer-annual').checked=true;freshBlocked.e('optimizer-run').click();result(freshBlocked,'15,800');freshBlocked.e('optimizer-demo').click();freshBlocked.e('sn-demo-scenario').value='annual';freshBlocked.e('sn-demo-scenario').fire('change');result(freshBlocked,'10,325');
+ const blocked=makePage({online:true,now:'2027-01-10T03:00:00Z',monitor:JSON.parse(fs.readFileSync('data/source-monitor.json')),customRows:[{id:'d',name:'Disney+',amount:9900,cycle:'monthly'},{id:'n',name:'Nintendo Switch Online',amount:5900,cycle:'monthly'}]});await flush();
+ blocked.profiles()[0].value='annual-standard';blocked.profiles()[1].value='annual-personal';blocked.e('optimizer-annual').checked=true;blocked.e('optimizer-run').click();result(blocked,'15,800');
+ blocked.e('optimizer-demo').click();assert.equal(blocked.e('sn-demo-banner').hidden,false);assert.equal(blocked.e('discount-submit').disabled,true);assert.match(blocked.e('optimizer-result').innerHTML,/실제 할인 추천 아님/);result(blocked,'10,500');
+ blocked.e('sn-demo-scenario').value='annual';blocked.e('sn-demo-scenario').fire('change');result(blocked,'10,325');assert.match(blocked.e('optimizer-result').innerHTML,/65,700원/);
+ blocked.e('optimizer-budget').value='30000';blocked.e('optimizer-run').click();result(blocked,'11,975');assert.match(blocked.e('optimizer-result').innerHTML,/34,800원/);
+ blocked.e('sn-demo-scenario').value='cards';blocked.e('sn-demo-scenario').fire('change');result(blocked,'28,400');blocked.e('optimizer-contract').checked=true;blocked.e('optimizer-run').click();result(blocked,'24,400');blocked.e('optimizer-kb').checked=true;blocked.e('optimizer-advanced').fire('change');blocked.cardRows().forEach(x=>x.checked=true);blocked.e('optimizer-run').click();result(blocked,'23,400');
+ blocked.e('sn-demo-scenario').value='promo';blocked.e('sn-demo-scenario').fire('change');result(blocked,'20,000');
+ blocked.e('optimizer-demo').click();assert.equal(blocked.e('sn-demo-banner').hidden,true);assert.equal(blocked.e('discount-submit').disabled,false);assert.equal(blocked.profiles().length,2);assert.ok(blocked.profiles().every(x=>x.value==='keep'));blocked.e('optimizer-run').click();result(blocked,'15,800');assert.doesNotMatch(blocked.e('optimizer-result').innerHTML,/실제 할인 추천 아님/);assert.equal(blocked.calls(),2);
+ console.log('PASS: historical evaluation isolated from live date, source monitor, user subscriptions and API writes; 4 scenarios and return to real mode.');
+
  const concurrent=makePage({online:true,holdMonitor:true});await flush();assert.equal(concurrent.calls(),2,'DB reads must start before monitor finishes');assert.equal(concurrent.e('optimizer-run').disabled,true);concurrent.finishMonitor();await flush();assert.equal(concurrent.profiles().length,3);
  const p=makePage({online:true,hold:true});await flush();
  p.e('optimizer-demo').click();result(p,'10,500');assert.equal(p.profiles()[0].value,'offline');

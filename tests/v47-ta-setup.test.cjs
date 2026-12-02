@@ -1,0 +1,13 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+global.window={};require('../js/verified-offers');const catalog=window.SubscriptionNoteOfficialOffers;
+const keys=['id','serviceName','title','benefit','conditions','sourceUrl','validUntil','verifiedAt','status'];
+const expected=catalog.map(o=>keys.map(k=>String(o[k]??'')));
+let configured='',creates=0,seeded=null;
+const sheet={getLastRow:()=>1,getMaxRows:()=>1000,getRange:()=>({setValues(rows){seeded=JSON.parse(JSON.stringify(rows));}})};
+const ctx={PropertiesService:{getScriptProperties:()=>({getProperty:()=>configured})},SpreadsheetApp:{create(){creates++;throw Error('should not create');}},Logger:{log(){}}};
+vm.createContext(ctx);vm.runInContext(fs.readFileSync('backend/TA_SETUP.gs','utf8'),ctx);
+ctx.seedVerifiedOfficialOffersForTa_({getSheetByName:()=>sheet});assert.deepEqual(seeded,expected);assert.equal(seeded.length,121);assert.equal(seeded.filter(r=>r[8]==='approved').length,80);assert.equal(seeded.filter(r=>r[8]==='needs_review').length,41);
+configured='already configured';assert.throws(()=>ctx.setupNewTaDemoWorkbook(),/Refusing/);assert.equal(creates,0);
+assert.throws(()=>ctx.seedVerifiedOfficialOffersForTa_({getSheetByName:()=>({...sheet,getLastRow:()=>2,getRange:()=>({getValues:()=>[['real-existing-id']]})})}),/Refusing/);
+console.log('PASS: TA seed 121 exact catalog rows, 80 approved/41 review, existing DB and unexpected data refusal.');

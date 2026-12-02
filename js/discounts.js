@@ -19,7 +19,17 @@
   let eligibility = {uplusVIP:'unknown',newCustomer:'unknown'};
   const demoEligibility = {uplusVIP:'unknown',newCustomer:'unknown'};
   let actualSubscriptions = [], actualOffers = [], loading = false, monitorLoading = true;
-  const DEMO_SUBSCRIPTIONS = [{id:'demo-spotify',name:'Spotify',amount:11990,cycle:'monthly'}, {id:'demo-netflix',name:'넷플릭스',amount:13500,cycle:'monthly'}, {id:'demo-naver',name:'네이버플러스',amount:4900,cycle:'monthly'}];
+  // Reproducible historical evaluation, never used with real subscriptions.
+  const DEMO_DAY = '2026-11-27';
+  const demoRow=(id,name,amount)=>({id:'demo-'+id,name,amount,cycle:'monthly'});
+  const DEMOS={
+    basic:{rows:[demoRow('spotify','Spotify',11990),demoRow('netflix','넷플릭스',13500),demoRow('naver','네이버플러스',4900)],modes:['offline','ads','membership'],flags:['student','annual','naver']},
+    cards:{rows:[demoRow('netflix','Netflix',13500),demoRow('youtube','유튜브',14900)],modes:['standard','full'],flags:[]},
+    annual:{rows:[demoRow('disney','Disney+',9900),demoRow('nintendo','Nintendo Switch Online',5900)],modes:['annual-standard','annual-personal'],flags:['annual']},
+    promo:{rows:[demoRow('frontend','Frontend Masters',40000)],modes:['promo'],flags:[],renewal:'40000'}
+  };
+  let demoKey='basic';
+  const demo=()=>DEMOS[demoKey];
   const state = {offers:OFFICIAL_OFFERS.slice(), subscriptions:[], view:'all', search:'', live:false, simulated:false};
   let ownerKey = '';
   const Optimizer = window.SubscriptionNoteOptimizer;
@@ -121,10 +131,10 @@
       offer.offerType === 'student' ? '학생 요금제' :
       offer.offerType === 'family' ? '공유 요금제' :
       offer.offerType === 'annual' ? '연간 결제' : '요금제·제휴';
-    const badges = (matched ? '<span class="discount-tag match">내 구독 관련</span>' : '') +
+    const badges = (state.simulated?'<span class="discount-tag">평가용 과거 자료</span>':'') + (matched ? '<span class="discount-tag match">내 구독 관련</span>' : '') +
       '<span class="discount-tag">'+escapeHTML(special)+'</span>' +
       '<span class="discount-tag elig-'+qualifying.kind+'">'+escapeHTML(qualifying.label)+'</span>';
-    let dateLabel = '공식 출처 확인일 ' + escapeHTML(offer.verifiedAt || '미상');
+    let dateLabel = (state.simulated?'평가 스냅샷의 기록된 출처 확인일 ':'공식 출처 확인일 ') + escapeHTML(offer.verifiedAt || '미상');
     if (offer.validUntil) dateLabel += ' · 안내 종료일 ' + escapeHTML(offer.validUntil);
     const provider=offer.offerType==='card'?'카드 결제 혜택':offer.serviceName;
     const cardNote=offer.id==='catalog-v43-kb-need-pay'?'<p class="discount-feature-warning">건당 3,000원 한도 및 월 통합 5,000원 한도 적용.</p>':offer.id==='catalog-v43-shinhan-subscribe'?'<p class="discount-feature-warning">신규 발급 및 유효기간 연장 중단. 기존 유효 카드만 적용.</p>':'';
@@ -174,17 +184,17 @@
     for(const k of Object.keys(eligibility)) el('discount-elig-'+k).value=(state.simulated?demoEligibility:eligibility)[k];
   }
   function setOptimizerDefaults(useDemo){
-    const exampleModes=['offline','ads','membership'];
+    const exampleModes=demo().modes;
     document.querySelectorAll('[data-optimizer-row]').forEach(x=>{x.value=useDemo?exampleModes[Number(x.dataset.optimizerRow)]||'keep':'keep';if(!x.value)x.value='keep';});
-    ['student','annual','naver'].forEach(k=>el('optimizer-'+k).checked=useDemo);
+    ['student','annual','naver'].forEach(k=>el('optimizer-'+k).checked=useDemo&&demo().flags.includes(k));
     ['contract','kb','shinhan'].forEach(k=>el('optimizer-'+k).checked=false);
     el('optimizer-kb-limit').value='5000';el('optimizer-shinhan-limit').value='12000';el('optimizer-shinhan-tier').value='12000';el('optimizer-budget').value='';
     document.querySelectorAll('[data-card-row]').forEach(x=>x.checked=false);
-    document.querySelectorAll('[data-promo-renewal]').forEach(x=>x.value='');
+    document.querySelectorAll('[data-promo-renewal]').forEach(x=>x.value=useDemo?(demo().renewal||''):'');
     syncConditionalFields();resetOptimizerResult();
   }
   function renderOptimizer() {
-    const signature=JSON.stringify([state.simulated,state.subscriptions.map(s=>[s.id,s.name,s.amount,s.cycle])]);
+    const signature=JSON.stringify([state.simulated,state.simulated?demoKey:'',state.subscriptions.map(s=>[s.id,s.name,s.amount,s.cycle])]);
     if(signature!==optimizerSignature){
       optimizerSignature=signature;
       el('optimizer-profiles').innerHTML=state.subscriptions.map((s,i)=>{
@@ -197,13 +207,16 @@
       setOptimizerDefaults(state.simulated);
     }
     syncConditionalFields();
-    el('optimizer-mode').textContent=state.simulated?(monitorLoading?'예시 모드 · 공식 출처 점검 정보를 확인하는 중입니다.':'예시 구독 모드 · 실제 정보나 자격조건은 변경하지 않습니다.'):loading?'서버 연결을 확인하는 중입니다. 예시 체험은 바로 이용할 수 있습니다.':!subscriptionsReady?'구독 DB 연결 실패 · 다시 확인해 주세요.':!offerDataReady?'공식 혜택 DB 연결 실패 · 실제 최적화 제한':!state.subscriptions.length?'등록된 구독이 없습니다. 구독 등록 또는 예시 체험을 선택하세요.':API_URL?'내 구독 및 공식 혜택 DB 기준':'이 브라우저의 로컬 구독 기준 · 서버 미연결';
+    el('optimizer-mode').textContent=state.simulated?'평가용 예시 구독 · 2026-11-27 고정 스냅샷 · 현재 가입 가능 여부와 무관':loading?'서버 연결을 확인하는 중입니다. 예시 체험은 바로 이용할 수 있습니다.':!subscriptionsReady?'구독 DB 연결 실패 · 다시 확인해 주세요.':!offerDataReady?'공식 혜택 DB 연결 실패 · 실제 최적화 제한':!state.subscriptions.length?'등록된 구독이 없습니다. 구독 등록 또는 예시 체험을 선택하세요.':API_URL?'내 구독 및 공식 혜택 DB 기준':'이 브라우저의 로컬 구독 기준 · 서버 미연결';
     el('optimizer-retry').hidden=state.simulated||loading||!API_URL||(subscriptionsReady&&offerDataReady);
     el('optimizer-add').hidden=state.simulated||loading||!subscriptionsReady||!!state.subscriptions.length;
     el('optimizer-demo').disabled = false;
     el('discount-demo-subs').disabled = false;
-    el('optimizer-run').disabled=monitorLoading||(!state.simulated&&(loading||!subscriptionsReady||!offerDataReady))||!state.subscriptions.length;
-    el('optimizer-demo').textContent=state.simulated?'예시 체험 종료':'예시 구독으로 최적화 체험';
+    el('optimizer-run').disabled=(!state.simulated&&(monitorLoading||loading||!subscriptionsReady||!offerDataReady))||!state.subscriptions.length;
+    el('sn-demo-banner').hidden=!state.simulated;
+    el('sn-demo-scenario-wrap').hidden=!state.simulated;
+    el('discount-submit').disabled=state.simulated;
+    el('optimizer-demo').textContent=state.simulated?'평가용 예시 종료':'평가용 예시 체험';
   }
   function runOptimizer(){
     if(el('optimizer-run').disabled)return;
@@ -224,7 +237,7 @@
       promoRenewals[i]=n;
     }
     const cfg={modes,promoRenewals,eligibility:currentEligibility(),studentConfirmed:el('optimizer-student').checked,annualConfirmed:el('optimizer-annual').checked,naverConfirmed:el('optimizer-naver').checked,contractConfirmed:el('optimizer-contract').checked,cardLimits:{kb,shinhan},shinhanTier,directRows,prepayBudget:budget};
-    const solve=c=>Optimizer.solve(state.subscriptions,allowed,c,sourceMonitor,undefined,OFFICIAL_ALL);
+    const solve=c=>Optimizer.solve(state.subscriptions,allowed,c,state.simulated?null:sourceMonitor,state.simulated?DEMO_DAY:undefined,OFFICIAL_ALL);
     const r=solve({...cfg,recommendations:true});
     const out=el('optimizer-result');
     if(r.status!=='ok'){out.textContent=r.status==='too_many'?'한 번에 최대 '+r.limit+'개 구독을 계산합니다.':r.status==='invalid_cost'?'모든 구독의 결제 금액과 주기를 확인해 주세요.':'등록된 구독이 없습니다.';return;}
@@ -249,7 +262,7 @@
     const frontier=points.length>1?'<details class="optimizer-comparison sn-frontier"><summary>변경 부담과 절약액 비교</summary><p>영향받는 구독 수(요금제·결제수단 변경 및 결합 대상 전체)와 12개월 비용을 비교합니다. '+(r.frontier.complete?'생성된 후보 집합 내 비지배 조합입니다.':'탐색 한도에 도달하여 발견한 대안만 표시합니다. 모든 비지배 조합을 보장하지 않습니다.')+'</p>'+points.map(p=>'<div class="sn-frontier-point"><div><b>'+p.changes+'개 구독 영향'+(p.annual===r.optimizedAnnual?(r.complete?' · 최대 절약':' · 발견한 최소 비용'):p===balanced?' · 절충안':'')+'</b><span>월 환산 '+won(p.annual/12)+' · 연 '+won(r.baselineAnnual-p.annual)+' 절약</span><small>새 선결제 '+won(p.upfront)+'</small></div><details><summary>이 조합 보기</summary><ul>'+p.selected.map(o=>'<li>'+escapeHTML(o.title)+' · '+won(o.annual/12)+'/월 환산</li>').join('')+'</ul></details></div>').join('')+(balanced&&balanced.annual!==r.optimizedAnnual?'<p>절충안은 계산된 최대 절감액의 절반 이상을 확보하는 발견 조합 중 영향받는 구독 수가 가장 적은 조합입니다.</p>':'')+'</details>':'';
     const rate=r.baselineAnnual?(100*r.savingsAnnual/r.baselineAnnual).toFixed(1):'0.0';
     const budgetLabel=!cfg.annualConfirmed?'신규 연간 결제 미허용':budget===null?'예산 제한 없음':'예산 '+won(budget);
-    out.innerHTML='<div class="optimizer-results-head"><h3><span>3</span> 추천 구독 조합</h3><span class="optimizer-rate">월 환산 '+rate+'% 절감</span></div>'+
+    out.innerHTML=(state.simulated?'<p class="sn-mode-hint">평가용 고정 스냅샷 계산 (2026-11-27) · 실제 할인 추천 아님</p>':'')+'<div class="optimizer-results-head"><h3><span>3</span> 추천 구독 조합</h3><span class="optimizer-rate">월 환산 '+rate+'% 절감</span></div>'+
       '<section class="sn-result-hero"><span>12개월 예상 절감액</span><strong>'+won(r.savingsAnnual)+'</strong><div class="sn-result-costs"><div><span>현재 월 비용</span><b>'+won(r.baselineAnnual/12)+'</b></div><span aria-hidden="true">→</span><div><span>'+(r.complete?'최소 월 환산 비용':'발견한 월 환산 비용')+'</span><b>'+won(r.optimizedAnnual/12)+'</b></div></div><small>월 예상 절감액 '+won(r.savingsAnnual/12)+'</small></section>'+
       '<p class="optimizer-result-summary">'+(!r.complete?'탐색 한도에 도달했습니다. 가능한 조합이며 최적해를 보장하지 않습니다.':r.savingsAnnual?'입력 조건 내에서 찾은 최소 비용 조합입니다.':'현재 조건에서 비용을 줄이는 조합이 없습니다. 유지할 기능과 적용 조건을 확인해 주세요.')+'</p>'+
       '<div class="sn-result-resources"><div><span>새 선결제 총액</span><strong>'+won(r.upfront)+'</strong><small>'+budgetLabel+'</small></div><div><span>카드 할인 월</span><strong>'+won(r.cardSavings/12)+'</strong><small>12개월 동안 현재 자격·한도 유지 가정</small></div></div><p class="optimizer-note">카드 할인 월 '+won(r.cardSavings/12)+' · 실제 가입 조건 확인 필요</p>'+
@@ -279,7 +292,7 @@
     el('discount-all-count').textContent = String(all.length);
     el('discount-mine-count').textContent = String(mine.length);
     el('discount-subscription-hint').textContent = state.simulated
-      ? '예시 구독 3개로 매칭과 비용 최적화를 체험 중입니다. 실제 구독 데이터는 변경하지 않습니다.'
+      ? '평가용 예시 구독 '+state.subscriptions.length+'개 · 과거 스냅샷 계산이며 실제 할인 추천이 아닙니다.'
       : !subscriptionsReady?'구독 목록을 확인하지 못했습니다.':state.subscriptions.length
         ? '내 구독 ' + state.subscriptions.length + '개와 관련된 공식 혜택을 우선 확인할 수 있습니다. 적용 자격은 따로 판단합니다.'
         : '등록된 구독이 없어 관련 혜택이 표시되지 않습니다. 구독을 등록하거나 예시로 체험해 보세요.';
@@ -342,8 +355,8 @@
   }
 
   function refreshActiveData(){
-    state.subscriptions=state.simulated?DEMO_SUBSCRIPTIONS:actualSubscriptions;
-    state.offers=state.simulated?selectedOffers(OFFICIAL_ALL):actualOffers;
+    state.subscriptions=state.simulated?demo().rows:actualSubscriptions;
+    state.offers=state.simulated?Health.filter(OFFICIAL_ALL,null,DEMO_DAY):actualOffers;
   }
   async function load() {
     if(loading)return;
@@ -414,7 +427,7 @@
       out.textContent = '출처 링크는 HTTPS 주소여야 하며, 아이디·비밀번호가 포함되면 안 됩니다.';
       return;
     }
-    if (!state.live) {
+    if (state.simulated || !state.live) {
       out.classList.add('error');
       out.textContent = '할인 기능의 Apps Script를 먼저 배포한 뒤 실제 제보를 제출할 수 있습니다.';
       return;
@@ -443,11 +456,16 @@
   el('discount-search-input').addEventListener('input', function (e) { state.search = e.target.value; render(); });
   el('discount-demo-subs').addEventListener('click', function () {
     state.simulated=!state.simulated;
+    if(state.simulated){demoKey='basic';el('sn-demo-scenario').value=demoKey;}
     refreshActiveData();
     this.textContent=state.simulated?'예시 구독 확인 끝내기':'예시 구독으로 검색 체험';
     state.view=state.subscriptions.length?'mine':'all';
     syncExtraConditions();render();
     if(state.simulated)runOptimizer();
+  });
+  el('sn-demo-scenario').addEventListener('change',e=>{
+    if(!state.simulated||!Object.prototype.hasOwnProperty.call(DEMOS,e.target.value))return;
+    demoKey=e.target.value;refreshActiveData();render();runOptimizer();
   });
   el('optimizer-demo').addEventListener('click',()=>el('discount-demo-subs').click());
   el('optimizer-retry').addEventListener('click',load);

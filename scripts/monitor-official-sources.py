@@ -3,7 +3,8 @@
 
 A fetch is not evidence that the price/eligibility is correct. Never auto-update
 verifiedAt or pricing. A changed normalized page or three consecutive failures
-block offers associated with that source until a human accepts a new baseline.
+block offers associated with that source. An outage may recover automatically
+only if the previous reference text is identical; changed pages require review.
 Only reads the fixed official URLs in js/verified-offers.js; no arbitrary input URLs.
 """
 import argparse
@@ -91,13 +92,15 @@ def main(argv=None):
     p.add_argument('--offers', type=Path, default=OFFERS)
     p.add_argument('--output', type=Path, default=STATUS)
     p.add_argument('--fixture', type=Path, help='Local test response map; never for production')
-    p.add_argument('--accept-reviewed', action='store_true', help='Only after human review of all changed official pages')
+    p.add_argument('--accept-reviewed-url', action='append', default=[], help='Exact URL, repeat only after reviewing every approved offer attached to that URL')
     args = p.parse_args(argv)
     offers = load_offers(args.offers)
     urls = sorted({o['sourceUrl'] for o in offers if o.get('status') == 'approved' and o.get('sourceUrl')})
     bad = [u for u in urls if not is_official(u)]
     if bad:
         raise ValueError('Unsafe or non-official URL(s) in curated offer data: ' + ', '.join(bad))
+    if set(args.accept_reviewed_url) - set(urls):
+        p.error('--accept-reviewed-url must be an exact approved catalog URL')
     prior = json.loads(args.output.read_text(encoding='utf-8')) if args.output.exists() else {}
     previous = prior.get('sources') if isinstance(prior.get('sources'), dict) else {}
     fixtures = json.loads(args.fixture.read_text(encoding='utf-8')) if args.fixture else {}
@@ -122,14 +125,16 @@ def main(argv=None):
                 raise ValueError('Insufficient readable text; automated access may be blocked')
             new_hash = digest(page_text)
             recorded = old.get('referenceHash')
-            if args.accept_reviewed or not recorded:
+            if url in args.accept_reviewed_url or (not recorded and old.get('state') not in ('needs_review','unreachable')):
                 # First access creates a reference fingerprint, not a verification of the offer.
                 record.update(referenceHash=new_hash, state='ok', failures=0, lastCheckedAt=today)
-            elif old.get('state') in ('needs_review', 'unreachable'):
+            elif old.get('state') == 'needs_review' or (old.get('state') == 'unreachable' and not recorded):
+                # A changed page or never-established reference needs human review.
                 record.update(state='needs_review', failures=0, lastCheckedAt=today)
             elif new_hash != recorded:
                 record.update(state='needs_review', failures=0, lastCheckedAt=today, changedAt=today)
             else:
+                # A transient outage recovered with exactly the previous reference text.
                 record.update(state='ok', failures=0, lastCheckedAt=today)
         except Exception as exc:
             failures = int(old.get('failures', 0)) + 1

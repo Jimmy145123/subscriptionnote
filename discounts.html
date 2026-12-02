@@ -48,6 +48,7 @@
   </section>
   <div class="discount-notice" id="discount-notice" role="status" aria-live="polite">혜택을 불러오고 있습니다.</div>
   <div class="discount-monitor-status" id="discount-monitor-status" role="status" aria-live="polite">공식 출처 자동 점검 결과를 불러오는 중입니다.</div>
+  <div class="discount-notice warn" id="sn-demo-banner" role="status" hidden><strong>평가용 예시 모드</strong> · 2026-11-27 가격·조건 스냅샷과 가상 구독으로 알고리즘을 재현합니다. 최신 할인 안내가 아니며, 현재 출처 점검·실제 계정 자격과 별개입니다. 실제 구독과 DB는 변경하지 않습니다.</div>
   <section class="discount-personalized" aria-label="내 구독과 관련 혜택 요약">
     <div class="discount-kpi"><span>등록한 구독</span><strong id="discount-subs-count">0</strong><small>이 브라우저의 구독 목록</small></div>
     <div class="discount-kpi"><span>관련 혜택이 있는 구독</span><strong id="discount-covered-count">0</strong><small>서비스 일치 기준 · 자격 확인 별도</small></div>
@@ -64,6 +65,7 @@
     <h2 id="optimizer-heading">내 구독 조합 최적화</h2>
     <p>필요한 기능은 유지하고, 공식 혜택의 적용 조건에 맞는 구독 조합을 비교합니다.</p>
     <div class="optimizer-toolbar"><p id="optimizer-mode" class="optimizer-note" role="status"></p><div class="optimizer-actions"><button type="button" class="action muted" id="optimizer-demo">예시 구독으로 최적화 체험</button><button type="button" class="action muted" id="optimizer-retry" hidden>연결 다시 확인</button><a class="action muted" id="optimizer-add" href="add-product.html" hidden>구독 등록</a></div></div>
+    <div class="sn-conditional" id="sn-demo-scenario-wrap" hidden><label for="sn-demo-scenario">평가용 시연 사례</label><select id="sn-demo-scenario"><option value="basic">학생·네이버플러스 결합</option><option value="cards">카드와 결합 상품 비교</option><option value="annual">연간 예산·변경 부담 비교</option><option value="promo">6개월 무료 후 요금 비교 (가상 금액)</option></select><small>조건을 변경하고 다시 계산할 수 있습니다.</small></div>
     <div class="optimizer-step"><h3><span>1</span> 유지할 기능 선택</h3><p class="optimizer-note">현재 필요한 기능을 선택하세요. 기본값은 지금 요금제를 유지합니다.</p><div id="optimizer-profiles"></div><div id="optimizer-promo-rows"></div><p id="sn-mode-hint" class="sn-mode-hint" hidden role="status"></p></div>
     <div class="optimizer-step"><h3><span>2</span> 적용 가능한 조건 확인</h3>
       <fieldset class="optimizer-checks"><legend class="sr-only">추가 적용 조건 (본인 확인)</legend>

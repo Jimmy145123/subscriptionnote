@@ -38,7 +38,7 @@ python3 scripts/monitor-official-sources.py
 3. 실제 페이지를 눈으로 확인해 정보가 맞는 경우에만 로컬 개발자 터미널에서 다음 명령으로 새로운 비교 기준을 승인합니다.
 
 ```bash
-python3 scripts/monitor-official-sources.py --accept-reviewed
+python3 scripts/monitor-official-sources.py --accept-reviewed-url "<검토한 정확한 catalog URL>"
 node tests/offer-health.test.cjs
 node scripts/build-site.cjs
 node scripts/check-build.cjs
@@ -48,7 +48,11 @@ git commit -m "Reverify changed official discount sources"
 git push origin main
 ```
 
-`--accept-reviewed`는 각 승인된 공식 페이지의 **현재 본문 전체를 새로운 비교 기준으로 받아들이는 명령**입니다. 여러 URL에 변경 경고가 있다면 **모든 변경 URL을 먼저 검토해야** 합니다. 불가능하다면 `--accept-reviewed`를 사용하지 말고 문제 혜택을 `needs_review`로 바꿔 비공개 처리합니다.
+`--accept-reviewed-url`은 해당 URL에 연결된 모든 승인 혜택을 사람이 검토한 후에만 사용합니다. 여러 URL을 검토했다면 옵션을 반복합니다. 미검토 URL은 기존 점검 규칙을 적용하며, HTTP 요청 실패는 재승인하지 않습니다. 전체 일괄 재승인 옵션은 제거했습니다. 반복 접근 실패 후 과거 기준 지문과 정확히 같은 본문이 다시 확보된 경우에만 `ok`로 복구합니다. 기준 지문이 없거나 변경된 페이지는 계속 수동 검토가 필요합니다. `verifiedAt`은 자동 연장되지 않습니다.
+
+### 평가용 시연과 실제 추천 분리 (v4.7)
+
+운영 추천은 위 점검 규칙을 유지합니다. 명시적으로 `평가용 예시 체험`을 선택한 경우에만 2026-11-27 기준 저장소 스냅샷과 가상 구독을 사용해 같은 최적화 엔진을 계산합니다. 결과 및 화면에 과거 평가 자료임을 표시하며 실제 구독/DB와 섞지 않습니다. 과거 가격을 현재 이용 가능한 혜택으로 재승인하지 않습니다. 시연 종료 후 실제 모드로 돌아옵니다.
 
 ## 서비스 운영상의 한계
 

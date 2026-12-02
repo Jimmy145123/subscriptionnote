@@ -39,6 +39,7 @@ jobs:
           node tests/v44-constrained.test.cjs
           node tests/v45-ux.test.cjs
           node tests/v46-frontier.test.cjs
+          node tests/v47-ta-setup.test.cjs
           node scripts/benchmark-optimizer.cjs
           node tests/deploy.test.cjs
           node tests/offer-health.test.cjs
