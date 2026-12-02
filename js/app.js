@@ -103,10 +103,10 @@
   function status(text, online) {
     const banner=document.getElementById('connection-progress');
     if(banner){
-      banner.hidden=online||LOCAL_DEMO;
-      banner.classList.toggle('connection-error',!loading);
-      banner.querySelector('span').textContent=loading?(cachedPreview?'최근 조회 정보 표시 중 · 서버에서 최신 정보를 확인하고 있습니다.':'Google Sheets에서 구독 정보를 불러오는 중입니다.'):(cachedPreview?'연결 실패 · 최근 조회 정보입니다. 최신 정보 확인 및 변경은 연결 후 가능합니다.':'연결 실패 · 구독 정보를 확인할 수 없습니다.');
-      banner.querySelector('button').hidden=loading;
+      banner.hidden=online;
+      banner.classList.toggle('connection-error',!loading&&!LOCAL_DEMO);
+      banner.querySelector('span').textContent=LOCAL_DEMO?'오프라인 상태: 구독은 이 기기에만 저장됩니다.':loading?(cachedPreview?'최근 조회 정보 표시 중 · 서버에서 최신 정보를 확인하고 있습니다.':'구독 정보를 불러오는 중입니다.'):(cachedPreview?'연결 실패 · 최근 조회 정보입니다. 최신 정보 확인 및 변경은 연결 후 가능합니다.':'연결 실패 · 구독 정보를 확인할 수 없습니다.');
+      banner.querySelector('button').hidden=loading||LOCAL_DEMO;
     }
     const form=document.getElementById('subscription-form');
     if(form&&!LOCAL_DEMO){
@@ -250,7 +250,7 @@
     if (!reminderUi) reminderUi = setupInlineReminder(form);
     form.addEventListener('submit', async ev => {
       ev.preventDefault();
-      if (!connected && !LOCAL_DEMO) { formMessage('Google Sheets 연결에 실패했습니다. 서버 연결을 확인해 주세요.'); return; }
+      if (!connected && !LOCAL_DEMO) { formMessage('연결에 실패했습니다. 다시 시도해 주세요.'); return; }
       const name = form.querySelector('#service-name').value.trim();
       const category = form.querySelector('#category').value;
       const rawAmount = form.querySelector('#amount').value;
@@ -274,7 +274,7 @@
       const data = {id: isEdit ? id : createId(), name, category, amount, cycle, nextDate, reminder, memo, source: 'user'};
       const button = form.querySelector('[type="submit"]');
       button.disabled = true;
-      formMessage(LOCAL_DEMO ? '브라우저에 저장하고 있습니다...' : 'Google Sheets에 저장하고 있습니다...');
+      formMessage('저장하고 있습니다...');
       try {
         if (LOCAL_DEMO) {
           if (isEdit) {
@@ -292,7 +292,7 @@
         }
         window.location.href = 'products.html';
       } catch (e) {
-        formMessage('저장에 실패했습니다: ' + e.message + ' (재시도 전 Google Sheets를 확인하세요)');
+        formMessage('저장에 실패했습니다: ' + e.message + ' (다시 저장하기 전 구독 목록을 확인해 주세요)');
         button.disabled = false;
       }
     });
@@ -330,7 +330,7 @@
     document.getElementById('subscription-rows').addEventListener('click', async e => {
       const btn = e.target.closest('[data-delete]');
       if (!btn) return;
-      if (!connected && !LOCAL_DEMO) { notify('Google Sheets 연결 후 삭제할 수 있습니다.'); return; }
+      if (!connected && !LOCAL_DEMO) { notify('연결 후 삭제할 수 있습니다.'); return; }
       const id = btn.getAttribute('data-delete');
       const found = state.find(s => s.id === id);
       if (!found || !confirm('"' + found.name + '" 구독을 삭제할까요?')) return;
@@ -340,7 +340,7 @@
         state = state.filter(s => s.id !== id);
         if (LOCAL_DEMO) saveLocalDemo();
         renderList();
-        notify(LOCAL_DEMO ? '이 브라우저의 로컬 구독을 삭제했습니다.' : 'Google Sheets에서 삭제했습니다.');
+        notify('구독을 삭제했습니다.');
       } catch (error) {
         btn.disabled = false;
         notify('삭제 실패: ' + error.message);
@@ -374,7 +374,7 @@
       retryButton.hidden = !state.loadError || state.loading || !connected;
       if (!choice.checked) return;
       if (LOCAL_DEMO) {
-        statusEl.textContent = '로컬 시연 모드: 알림 희망 여부만 저장됩니다. 실제 이메일은 발송되지 않습니다.';
+        statusEl.textContent = '현재 오프라인 상태에서는 이메일 알림이 발송되지 않습니다.';
         emailEditor.hidden = true;
         codeSection.hidden = true;
         verifiedActions.hidden = true;
@@ -395,7 +395,7 @@
         return;
       }
       statusEl.textContent = state.verified
-        ? '이메일 인증 완료 · ' + (state.maskedEmail || '인증된 수신 주소') + ' (실제 발송에는 일일 트리거 필요)'
+        ? '이메일 인증 완료 · ' + (state.maskedEmail || '인증된 수신 주소') + ''
         : '이메일 미인증: 아래에서 이메일 주소를 인증해야 알림이 활성화됩니다.';
       emailEditor.hidden = state.verified && !state.changing;
       verifiedActions.hidden = !state.verified;
@@ -556,7 +556,7 @@
       status('DB 연결 실패', false);
       renderPage();
       const msg = document.getElementById('form-message');
-      if (msg) msg.textContent = 'DB 연결 대기: ' + e.message;
+      if (msg) msg.textContent = '연결 실패: ' + e.message;
       notify(e.message);
       if (reminderUi) reminderUi.loadIfSelected();
     }

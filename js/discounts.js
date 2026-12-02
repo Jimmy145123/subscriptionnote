@@ -4,6 +4,7 @@
   'use strict';
 
   const API_URL = window.SUBSCRIPTION_API_URL || '';
+  const evaluationEnabled = typeof location !== 'undefined' && new URLSearchParams(location.search || '').get('examples') === '1';
   const Matcher = window.SubscriptionNoteMatching;
   const Health = window.SubscriptionNoteOfferHealth;
   const OWNER_STORAGE_KEY = 'subscription-notebook-owner-v1';
@@ -76,6 +77,7 @@
   function setNotice(text, warning) {
     const box = el('discount-notice');
     box.textContent = text;
+    box.hidden = !warning;
     box.classList.toggle('warn', !!warning);
   }
   function setConnection(text, live) {
@@ -207,11 +209,14 @@
       setOptimizerDefaults(state.simulated);
     }
     syncConditionalFields();
-    el('optimizer-mode').textContent=state.simulated?'평가용 예시 구독 · 2026-11-27 고정 스냅샷 · 현재 가입 가능 여부와 무관':loading?'서버 연결을 확인하는 중입니다. 예시 체험은 바로 이용할 수 있습니다.':!subscriptionsReady?'구독 DB 연결 실패 · 다시 확인해 주세요.':!offerDataReady?'공식 혜택 DB 연결 실패 · 실제 최적화 제한':!state.subscriptions.length?'등록된 구독이 없습니다. 구독 등록 또는 예시 체험을 선택하세요.':API_URL?'내 구독 및 공식 혜택 DB 기준':'이 브라우저의 로컬 구독 기준 · 서버 미연결';
+    el('optimizer-mode').textContent=state.simulated?'평가용 예시 구독 · 2026-11-27 고정 스냅샷 · 현재 가입 가능 여부와 무관':loading?'구독 정보를 불러오는 중입니다.':!subscriptionsReady?'구독을 불러오지 못했습니다. 다시 시도해 주세요.':!offerDataReady?'할인 혜택을 불러오지 못했습니다. 다시 시도해 주세요.':!state.subscriptions.length?'구독을 먼저 등록해 주세요.':API_URL?'':'이 기기에 저장한 구독만 계산합니다.';
     el('optimizer-retry').hidden=state.simulated||loading||!API_URL||(subscriptionsReady&&offerDataReady);
     el('optimizer-add').hidden=state.simulated||loading||!subscriptionsReady||!!state.subscriptions.length;
-    el('optimizer-demo').disabled = false;
-    el('discount-demo-subs').disabled = false;
+    el('optimizer-demo').hidden = !evaluationEnabled;
+    el('optimizer-demo').disabled = !evaluationEnabled;
+    el('discount-demo-subs').hidden = !evaluationEnabled;
+    el('discount-demo-subs').disabled = !evaluationEnabled;
+    el('optimizer-mode').hidden = !el('optimizer-mode').textContent || (!state.simulated && !loading && subscriptionsReady && offerDataReady && !!state.subscriptions.length && !!API_URL);
     el('optimizer-run').disabled=(!state.simulated&&(monitorLoading||loading||!subscriptionsReady||!offerDataReady))||!state.subscriptions.length;
     el('sn-demo-banner').hidden=!state.simulated;
     el('sn-demo-scenario-wrap').hidden=!state.simulated;
@@ -271,7 +276,7 @@
       '<div class="sn-result-resources"><div><span>새 선결제 총액</span><strong>'+won(r.upfront)+'</strong><small>'+budgetLabel+'</small></div><div><span>카드 할인 월</span><strong>'+won(r.cardSavings/12)+'</strong><small>12개월간 자격·한도 유지 가정 · 실제 가입 조건 확인 필요</small></div></div>'+
       '<h3 class="sn-section-title">이렇게 변경하세요</h3><div class="optimizer-choices">'+cards+'</div>'+frontier+cash+compare+
       ((excluded||alternatives||r.notes.length)?'<details class="optimizer-exclusions" '+(!r.savingsAnnual?'open':'')+'><summary>다른 혜택이 선택되지 않은 이유</summary><ul>'+excluded+alternatives+r.notes.map(n=>'<li>'+escapeHTML(n)+'</li>').join('')+'</ul></details>':'')+
-      '<details class="optimizer-scope"><summary>알고리즘 계산 정보</summary><p>후보 '+r.candidateCount+'개 · 탐색 노드 '+r.visited+'개 · 가지치기 '+r.pruned+'회. '+(r.complete?'후보 집합 내 탐색 완료.':'탐색 제한 도달, 최적성 미보장.')+' 구독 충족 상태·카드별 남은 월 한도·선결제 예산을 상태로 사용하며, 완화 하한과 메모이제이션으로 탐색합니다. '+(r.frontier?'변경 수 제약 추가 탐색 '+r.frontier.visited+'개 노드 · '+(r.frontier.complete?'완료. ':'제한 도달. '):'')+' 월 환산은 반올림하며 계산은 연간 정수 비용으로 수행합니다.</p></details>';
+      '<details class="optimizer-scope"'+(evaluationEnabled?'':' hidden')+'><summary>알고리즘 계산 정보</summary><p>후보 '+r.candidateCount+'개 · 탐색 노드 '+r.visited+'개 · 가지치기 '+r.pruned+'회. '+(r.complete?'후보 집합 내 탐색 완료.':'탐색 제한 도달, 최적성 미보장.')+' 구독 충족 상태·카드별 남은 월 한도·선결제 예산을 상태로 사용하며, 완화 하한과 메모이제이션으로 탐색합니다. '+(r.frontier?'변경 수 제약 추가 탐색 '+r.frontier.visited+'개 노드 · '+(r.frontier.complete?'완료. ':'제한 도달. '):'')+' 월 환산은 반올림하며 계산은 연간 정수 비용으로 수행합니다.</p></details>';
 
   }
   function render() {
@@ -290,15 +295,15 @@
     el('discount-unmatched').textContent = state.subscriptions.length && !state.simulated
       ? state.subscriptions.filter(s => !covered.includes(s)).map(s => s.name).join(', ').slice(0,200)
       : '';
-    el('discount-unmatched-wrap').hidden = !el('discount-unmatched').textContent;
+    el('discount-unmatched-wrap').hidden = true;
     el('discount-offer-count').textContent = String(all.length);
     el('discount-all-count').textContent = String(all.length);
     el('discount-mine-count').textContent = String(mine.length);
     el('discount-subscription-hint').textContent = state.simulated
       ? '평가용 예시 구독 '+state.subscriptions.length+'개 · 과거 스냅샷 계산이며 실제 할인 추천이 아닙니다.'
       : !subscriptionsReady?'구독 목록을 확인하지 못했습니다.':state.subscriptions.length
-        ? '내 구독 ' + state.subscriptions.length + '개와 관련된 공식 혜택을 우선 확인할 수 있습니다. 적용 자격은 따로 판단합니다.'
-        : '등록된 구독이 없어 관련 혜택이 표시되지 않습니다. 구독을 등록하거나 예시로 체험해 보세요.';
+        ? '내 구독 ' + state.subscriptions.length + '개와 관련된 혜택을 확인할 수 있어요.'
+        : '구독을 등록하면 관련 혜택을 확인할 수 있어요.';
     const q = state.search.trim().toLowerCase();
     const searchKeys=new Set(q?Matcher.suggestions(q,100).map(service=>service.key):[]);
     const items = (state.view === 'mine' ? mine : all).filter(x =>
@@ -395,11 +400,11 @@
           setConnection('Google Sheets 공식 혜택 연동',true);
         }else setConnection('공식 출처 수동 확인 목록',false);
         if(subscriptionsReady)actualSubscriptions=results[1].value.data;
-        setNotice(offerDataReady&&subscriptionsReady?'공식 혜택과 내 구독을 불러왔습니다. 실제 신청 전 공식 조건을 확인하세요.':'일부 DB 연결 실패 · 예시 체험 및 공개 혜택 열람은 가능합니다. 실제 구독 계산은 연결 후 이용하세요.',!(offerDataReady&&subscriptionsReady));
-      }catch(error){setConnection('공식 출처 수동 확인 목록',false);setNotice('서버 연결 실패 · HTTPS 및 브라우저 설정을 확인하고 다시 연결하세요.',true);}
+        setNotice(offerDataReady&&subscriptionsReady?'공식 혜택과 내 구독을 불러왔습니다. 실제 신청 전 공식 조건을 확인하세요.':'일부 정보를 불러오지 못했습니다. 다시 연결해 주세요.',!(offerDataReady&&subscriptionsReady));
+      }catch(error){setConnection('공식 출처 수동 확인 목록',false);setNotice('정보를 불러오지 못했습니다. 다시 시도해 주세요.',true);}
     }else{
       setConnection('로컬 시연 모드',false);
-      setNotice('서버가 설정되지 않은 로컬 시연입니다. 실제 DB 및 이메일은 연동되지 않습니다.',true);
+      setNotice('현재 오프라인 상태입니다. 구독은 이 기기에만 저장되며 이메일 알림은 발송되지 않습니다.',true);
     }
     loading=false;
     refreshActiveData();
@@ -432,7 +437,7 @@
     }
     if (state.simulated || !state.live) {
       out.classList.add('error');
-      out.textContent = '할인 기능의 Apps Script를 먼저 배포한 뒤 실제 제보를 제출할 수 있습니다.';
+      out.textContent = '현재 제보를 제출할 수 없습니다. 연결 상태를 확인해 주세요.';
       return;
     }
     btn.disabled = true;
@@ -441,7 +446,7 @@
       const result = await api('insert','discount_reports',{ownerKey:ownerKey,data:JSON.stringify(data)});
       out.textContent = result.alreadyExists
         ? '이미 접수된 동일한 제보입니다. 검토가 끝난 뒤 공개될 수 있습니다.'
-        : '제보가 접수되었습니다. Google Sheets의 discount_reports 탭에 검토 대기 상태로 저장했습니다.';
+        : '제보가 접수되었습니다. 검토 후 공개됩니다.';
       if (!result.alreadyExists) form.reset();
     } catch (error) {
       out.classList.add('error');
@@ -458,6 +463,7 @@
   });
   el('discount-search-input').addEventListener('input', function (e) { state.search = e.target.value; render(); });
   el('discount-demo-subs').addEventListener('click', function () {
+    if (!evaluationEnabled) return;
     state.simulated=!state.simulated;
     if(state.simulated){demoKey='basic';el('sn-demo-scenario').value=demoKey;}
     refreshActiveData();

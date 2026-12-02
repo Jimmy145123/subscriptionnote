@@ -9,13 +9,13 @@
   if (!ENDPOINT) {
     button.disabled = true;
     button.textContent = '서버 연결 후 의견 제출 가능';
-    error.textContent = '현재는 로컬 시연 모드입니다. 의견 제보는 Google Apps Script를 연결한 이후 사용할 수 있습니다.';
+    error.textContent = '현재 의견을 보낼 수 없습니다. 다시 연결해 주세요.';
     return;
   }
 
   function setBusy(busy) {
     button.disabled = busy;
-    button.textContent = busy ? '제출 중...' : '지금 제출!';
+    button.textContent = busy ? '제출 중...' : '의견 보내기';
     if (window.jQuery && typeof window.jQuery.busyLoadFull === 'function') {
       window.jQuery.busyLoadFull(busy ? 'show' : 'hide');
     }
@@ -46,10 +46,9 @@
     var updated = !!result.updated;
     var detail = document.querySelector('#feedback-popup-content p');
     if (detail) {
-      detail.textContent = (updated ? '기존 의견이 업데이트되었습니다.' : '의견이 Google Sheets에 저장되었습니다.') +
+      detail.textContent = (updated ? '기존 의견이 업데이트되었습니다.' : '의견이 접수되었습니다.') +
         (result.emailSent ? ' 감사 이메일도 발송했습니다.' :
-          (updated ? ' 기존 제출 내용 수정 시에는 감사 이메일을 다시 보내지 않습니다.' : ' 감사 이메일은 발송되지 않았습니다.')) +
-        ' 정식 출시 알림은 아직 준비 중입니다.';
+          (updated ? ' 기존 제출 내용 수정 시에는 감사 이메일을 다시 보내지 않습니다.' : ' 감사 이메일은 발송되지 않았습니다.'));
     }
     if (window.jQuery && window.jQuery.fn && typeof window.jQuery.fn.simplePopup === 'function') {
       window.jQuery('#feedback-popup-trigger').simplePopup({type:'html', htmlSelector:'#feedback-popup-content'});
@@ -72,7 +71,7 @@
       error.textContent = '이메일·의견 수집 및 저장에 동의해야 제출할 수 있습니다.';
       return;
     }
-    if (!ENDPOINT) { error.textContent = 'Apps Script 주소가 설정되지 않았습니다.'; return; }
+    if (!ENDPOINT) { error.textContent = '현재 의견을 보낼 수 없습니다.'; return; }
     setBusy(true);
     visitorId().then(function (id) {
       return request({id:id, email:email, advice:advice});

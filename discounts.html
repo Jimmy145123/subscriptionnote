@@ -25,10 +25,10 @@
 <a href="discounts.html" class="nav-link-v2 current"><i class="fas fa-tags"></i><span>비용 절약</span></a>
 
 <a href="feedback.html" class="nav-link-v2 "><i class="fas fa-comment-alt"></i><span>의견 남기기</span></a></nav>
-      <div class="sidebar-bottom"><div class="sidebar-tip"><i class="far fa-lightbulb"></i><span>구독 결제일을 잊지 않도록<br>한곳에서 관리하세요.</span></div><span class="sidebar-demo">수동 검증 자료 · 가격 변동 가능</span></div>
+      <div class="sidebar-bottom"><div class="sidebar-tip"><i class="far fa-lightbulb"></i><span>구독 결제일을 잊지 않도록<br>한곳에서 관리하세요.</span></div></div>
     </aside>
     <div class="page-main">
-      <header class="topbar"><button class="mobile-menu" id="mobile-menu" aria-label="메뉴 열기"><i class="fas fa-bars"></i></button><span class="breadcrumb">비용 절약</span><div class="top-actions"><span class="demo-tag"><span class="status-dot"></span> 할인 정보 연결 확인 중</span><a href="products.html" class="profile-circle" title="내 구독 목록"><i class="far fa-user"></i></a></div></header>
+      <header class="topbar"><button class="mobile-menu" id="mobile-menu" aria-label="메뉴 열기"><i class="fas fa-bars"></i></button><span class="breadcrumb">비용 절약</span><div class="top-actions"><a href="products.html" class="profile-circle" title="내 구독 목록"><i class="far fa-user"></i></a></div></header>
       <main class="main-content discount-main">
   <div class="page-heading discount-heading">
     <div>
@@ -45,16 +45,16 @@
       <p>필요한 기능은 유지하고 가입 조건에 맞는 혜택만 비교합니다.</p>
       <a href="#discount-report" class="discount-hero-link">새 할인 정보 제보하기 <i class="fas fa-arrow-right"></i></a>
     </div>
-    <div class="discount-hero-stat"><span>현재 표시된 혜택</span><b id="discount-offer-count">—</b><small id="discount-connection">정보를 불러오는 중입니다.</small></div>
+    <div class="discount-hero-stat"><span>할인 혜택</span><b id="discount-offer-count">—</b><small id="discount-connection" hidden>정보를 불러오는 중입니다.</small></div>
   </section>
-  <div class="discount-notice" id="discount-notice" role="status" aria-live="polite">혜택을 불러오고 있습니다.</div>
-  <div class="discount-monitor-status" id="discount-monitor-status" role="status" aria-live="polite">공식 출처 자동 점검 결과를 불러오는 중입니다.</div>
+  <div class="discount-notice" id="discount-notice" hidden role="status" aria-live="polite">혜택을 불러오고 있습니다.</div>
+  <div class="discount-monitor-status" id="discount-monitor-status" hidden role="status" aria-live="polite">공식 출처 자동 점검 결과를 불러오는 중입니다.</div>
   <div class="discount-notice warn" id="sn-demo-banner" role="status" hidden><strong>평가용 예시 모드</strong> · 2026-11-27 가격·조건 스냅샷과 가상 구독으로 알고리즘을 재현합니다. 최신 할인 안내가 아니며, 현재 출처 점검·실제 계정 자격과 별개입니다. 실제 구독과 DB는 변경하지 않습니다.</div>
   <section class="discount-personalized" aria-label="내 구독과 관련 혜택 요약">
-    <div class="discount-kpi"><span>등록한 구독</span><strong id="discount-subs-count">0</strong><small>이 브라우저의 구독 목록</small></div>
-    <div class="discount-kpi"><span>관련 혜택이 있는 구독</span><strong id="discount-covered-count">0</strong><small>서비스 일치 기준 · 자격 확인 별도</small></div>
-    <div class="discount-kpi"><span>현재 월 환산 구독료</span><strong id="discount-monthly-spend">—</strong><small>연간 요금은 12개월로 나눠 계산</small></div>
-    <p class="discount-kpi-summary" id="discount-covered-summary">구독 정보를 확인하고 있습니다.</p>
+    <div class="discount-kpi"><span>등록한 구독</span><strong id="discount-subs-count">0</strong></div>
+    <div class="discount-kpi"><span>관련 혜택이 있는 구독</span><strong id="discount-covered-count">0</strong></div>
+    <div class="discount-kpi"><span>현재 월 환산 구독료</span><strong id="discount-monthly-spend">—</strong></div>
+    <p class="discount-kpi-summary" id="discount-covered-summary" hidden>구독 정보를 확인하고 있습니다.</p>
     <p class="discount-kpi-unmatched" id="discount-unmatched-wrap" hidden>관련 혜택이 없는 서비스: <span id="discount-unmatched"></span></p>
   </section>
   <nav class="sn-workspace-tabs" aria-label="비용 절약 메뉴">
@@ -65,7 +65,7 @@
 
     <h2 id="optimizer-heading">내 구독 조합 최적화</h2>
 
-    <div class="optimizer-toolbar"><p id="optimizer-mode" class="optimizer-note" role="status"></p><div class="optimizer-actions"><button type="button" class="action muted" id="optimizer-demo">예시 구독으로 최적화 체험</button><button type="button" class="action muted" id="optimizer-retry" hidden>연결 다시 확인</button><a class="action muted" id="optimizer-add" href="add-product.html" hidden>구독 등록</a></div></div>
+    <div class="optimizer-toolbar"><p id="optimizer-mode" hidden class="optimizer-note" role="status"></p><div class="optimizer-actions"><button type="button" class="action muted" id="optimizer-demo" hidden>예시 구독으로 최적화 체험</button><button type="button" class="action muted" id="optimizer-retry" hidden>연결 다시 확인</button><a class="action muted" id="optimizer-add" href="add-product.html" hidden>구독 등록</a></div></div>
     <div class="sn-conditional" id="sn-demo-scenario-wrap" hidden><label for="sn-demo-scenario">평가용 시연 사례</label><select id="sn-demo-scenario"><option value="basic">학생·네이버플러스 결합</option><option value="cards">카드와 결합 상품 비교</option><option value="annual">연간 예산·변경 부담 비교</option><option value="promo">6개월 무료 후 요금 비교 (가상 금액)</option></select><small>조건을 변경하고 다시 계산할 수 있습니다.</small></div>
     <div class="optimizer-step"><h3><span>1</span> 유지할 기능 선택</h3><p class="optimizer-note">현재 필요한 기능을 선택하세요. 기본값은 지금 요금제를 유지합니다.</p><div id="optimizer-profiles"></div><div id="optimizer-promo-rows"></div><p id="sn-mode-hint" class="sn-mode-hint" hidden role="status"></p></div>
     <div class="optimizer-step"><h3><span>2</span> 적용 가능한 조건 확인</h3>
@@ -92,13 +92,13 @@
     </details>
     <div class="optimizer-actions optimizer-compute"><button type="button" class="action primary" id="optimizer-run" disabled>최적의 구독 조합 찾기</button><button type="button" class="action muted" id="optimizer-reset">조건 초기화</button></div>
     <div id="optimizer-result" aria-live="polite"></div>
-    <p class="optimizer-note">승인된 가격 스냅샷과 지원 서비스만 비교합니다. 실시간 가격·전환 수수료·환불액은 반영하지 않습니다. 일부 기간 한정 혜택은 확인한 종료 후 원화 가격을 입력해야 비교합니다. 실제 가입·해지는 직접 진행해야 합니다. 기존 약정·선결제 잔여기간과 중복 청구를 확인한 후 적용하세요.</p>
-    <details class="optimizer-scope"><summary>최적화 지원 범위 및 제한</summary><p>기존 요금제·결합·연간 결제에 교육 플랜, 유독 약정 결합 및 두 카드의 직접 월 정기결제를 비교합니다. 확인되지 않은 통신사 전환, 가족 공유, 대부분의 기간 한정 체험, 해외 통화 가격은 안내용입니다. Frontend Masters의 학생 6개월 혜택만 계정별 자격과 종료 후 월간 원화 결제액을 확인한 경우 비교합니다. 12개월 동안 입력 조건이 유지된다는 가정의 예상 비용이며, 카드 연회비와 통신료는 기존 지출로 유지한다고 가정합니다. 체크한 조건은 이 화면의 할인 목록에도 반영되며 실제 자격 인증은 아닙니다.</p></details>
+    <p class="optimizer-note">예상 비용입니다. 변경 전 실제 가격, 가입 조건, 기존 약정 및 중복 결제를 확인해 주세요.</p>
+    <details class="optimizer-scope"><summary>계산 기준 안내</summary><p>기존 요금제·결합·연간 결제에 교육 플랜, 유독 약정 결합 및 두 카드의 직접 월 정기결제를 비교합니다. 확인되지 않은 통신사 전환, 가족 공유, 대부분의 기간 한정 체험, 해외 통화 가격은 안내용입니다. Frontend Masters의 학생 6개월 혜택만 계정별 자격과 종료 후 월간 원화 결제액을 확인한 경우 비교합니다. 12개월 동안 입력 조건이 유지된다는 가정의 예상 비용이며, 카드 연회비와 통신료는 기존 지출로 유지한다고 가정합니다. 체크한 조건은 이 화면의 할인 목록에도 반영되며 실제 자격 인증은 아닙니다.</p></details>
   </section>
   <section class="discount-finder" id="discount-finder" aria-labelledby="discount-list-heading" hidden>
     <div class="discount-finder-top">
       <div><h2 id="discount-list-heading">할인 혜택 찾아보기</h2><p id="discount-subscription-hint">등록한 구독과 공식 혜택을 비교하고 자격 조건을 확인합니다. 실제 적용 전 공식 안내를 다시 확인하세요.</p></div>
-      <div class="discount-actions"><button type="button" class="action muted" id="discount-demo-subs" disabled>예시 구독으로 검색 체험</button><a class="action muted" href="add-product.html">구독 등록하기</a></div>
+      <div class="discount-actions"><button type="button" class="action muted" id="discount-demo-subs" hidden disabled>예시 구독으로 검색 체험</button><a class="action muted" href="add-product.html">구독 등록하기</a></div>
     </div>
     <details class="discount-extra-conditions"><summary>기타 할인 조건 (할인 목록에만 적용)</summary><div class="discount-profile-grid"><label>LG U+ VIP/VVIP <select id="discount-elig-uplusVIP"><option value="unknown">확인 전</option><option value="yes">해당</option><option value="no">해당 없음</option></select></label><label>신규 가입 혜택 대상 <select id="discount-elig-newCustomer"><option value="unknown">확인 전</option><option value="yes">가능성 있음</option><option value="no">기존 가입자</option></select></label></div></details>
     <div class="discount-toolbar">
@@ -127,7 +127,7 @@
     </form>
   </section>
 </main>
-      <footer class="site-footer"><span>구독노트 · 공식 출처 기반 구독료 비교</span><span>Template based on <a href="https://www.tooplate.com/view/2108-dashboard" target="_blank" rel="noopener noreferrer">Tooplate 2108 Dashboard</a></span></footer>
+      <footer class="site-footer"><span>구독노트 · <a href="login.html">이용 안내</a></span><span>Template based on <a href="https://www.tooplate.com/view/2108-dashboard" target="_blank" rel="noopener noreferrer">Tooplate 2108 Dashboard</a></span></footer>
     </div>
   </div>
   <div id="toast" class="toast-v2" role="status" aria-live="polite"></div>

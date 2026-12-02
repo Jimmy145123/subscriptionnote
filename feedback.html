@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="구독료, 결제일, 할인 혜택을 한곳에서 관리하는 구독노트 시연 서비스">
+  <meta name="description" content="구독료, 결제일, 할인 혜택을 한곳에서 관리하는 구독노트">
   <title>출시 알림 및 의견 | 구독노트</title>
   <link rel="stylesheet" href="css/bootstrap.min.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
@@ -24,30 +24,30 @@
 <a href="discounts.html" class="nav-link-v2 "><i class="fas fa-tags"></i><span>비용 절약</span></a>
 <a href="feedback.html" class="nav-link-v2 current"><i class="fas fa-comment-dots"></i><span>의견 남기기</span></a>
 </nav>
-      <div class="sidebar-bottom"><div class="sidebar-tip"><i class="far fa-lightbulb"></i><span>구독 결제일을 잊지 않도록<br>한곳에서 관리하세요.</span></div><span class="sidebar-demo">수업용 프로토타입 · 로컬/서버 구분</span></div>
+      <div class="sidebar-bottom"><div class="sidebar-tip"><i class="far fa-lightbulb"></i><span>구독 결제일을 잊지 않도록<br>한곳에서 관리하세요.</span></div></div>
     </aside>
     <div class="page-main">
-      <header class="topbar"><button class="mobile-menu" id="mobile-menu" aria-label="메뉴 열기"><i class="fas fa-bars"></i></button><span class="breadcrumb">의견 남기기</span><div class="top-actions"><span class="demo-tag"><span class="status-dot"></span> 데모 데이터</span><a href="products.html" class="profile-circle" title="내 구독 목록"><i class="far fa-user"></i></a></div></header>
+      <header class="topbar"><button class="mobile-menu" id="mobile-menu" aria-label="메뉴 열기"><i class="fas fa-bars"></i></button><span class="breadcrumb">의견 남기기</span><div class="top-actions"><a href="products.html" class="profile-circle" title="내 구독 목록"><i class="far fa-user"></i></a></div></header>
       <main class="main-content">
-<div class="page-heading"><div><h1>정식 출시 알림 및 의견 남기기</h1><p>서비스를 더 유용하게 만들 수 있도록 의견을 들려주세요.</p></div></div>
+<div class="page-heading"><div><h1>의견 남기기</h1><p>서비스를 더 유용하게 만들 수 있도록 의견을 들려주세요.</p></div></div>
 <div class="form-layout">
   <section class="panel">
     <div class="panel-header"><div><h2>이메일과 의견 남기기</h2></div></div>
     <form id="feedback-form" novalidate>
-      <div class="field"><label for="submit-email">이메일 주소 <span>*</span></label><input id="submit-email" name="email" type="email" maxlength="254" autocomplete="email" placeholder="알림을 받으실 이메일 주소" required><small>제출 완료 후 감사 이메일을 1회 보냅니다. 정식 출시 알림은 아직 자동 발송되지 않습니다.</small></div>
+      <div class="field"><label for="submit-email">이메일 주소 <span>*</span></label><input id="submit-email" name="email" type="email" maxlength="254" autocomplete="email" placeholder="알림을 받으실 이메일 주소" required><small>제출 확인 이메일은 최초 접수 시 발송됩니다.</small></div>
       <div class="field"><label for="submit-advice">서비스 개선 의견</label><textarea id="submit-advice" name="advice" rows="6" maxlength="700" placeholder="어떤 기능이 가장 필요하거나 불편하셨나요?"></textarea><small>의견은 선택사항입니다. 최대 700자까지 입력할 수 있습니다.</small></div>
-      <div class="feedback-consent"><label><input type="checkbox" id="feedback-agree" required> 이메일과 의견을 Google Sheets에 저장하고, 제출 확인용 감사 이메일 1회를 받는 데 동의합니다. 추후 출시 소식 안내 여부는 별도로 공지합니다.</label><p>현재 이 화면은 수업용 시연 기능입니다. 입력된 이메일은 사이트에 표시되지 않지만, 이메일을 URL 매개변수로 전달하는 실습용 통신 방식이므로 민감한 정보를 입력하지 마세요.</p></div>
+      <div class="feedback-consent"><label><input type="checkbox" id="feedback-agree" required> 이메일과 의견을 Google Sheets에 저장하고, 제출 확인용 감사 이메일 1회를 받는 데 동의합니다. </label><p>의견에 카드번호나 비밀번호 등 민감한 정보를 입력하지 마세요.</p></div>
       <p id="feedback-error" class="field-help" role="alert" aria-live="polite"></p>
-      <div class="form-actions"><button type="submit" id="submit" class="action primary">지금 제출!</button></div>
+      <div class="form-actions"><button type="submit" id="submit" class="action primary">의견 보내기</button></div>
     </form>
   </section>
-  <aside class="panel helper-panel"><h2>의견은 이렇게 활용합니다</h2><p>구독노트는 수업 중 만든 초기 버전입니다. 실제 사용자가 어떤 기능을 원하는지 확인하기 위해 이메일과 개선 의견을 받습니다.</p><div class="hint-rule"></div><h3>현재 사용할 수 있는 기능</h3><p>구독 등록·조회·수정·삭제, 결제 일정 확인, 등록 화면에서 알림 이메일 인증(서버 연결 시), 할인 혜택 매칭</p><h3>향후 개발할 기능</h3><p>가격 인상 자동 탐지 및 공식 할인 정보 자동 수집</p><p class="tiny">접수는 가능하지만, 정식 서비스 출시나 알림 발송을 보장하지 않습니다.</p></aside>
+  <aside class="panel helper-panel"><h2>의견은 이렇게 활용합니다</h2><p>보내주신 의견은 서비스 개선에 활용합니다.</p></aside>
 </div>
-<div id="feedback-popup-content" class="feedback-popup-body" style="display:none"><h2>제출해 주셔서 감사합니다.</h2><p>의견을 Google Sheets에 저장했습니다.<br>정식 출시 알림 기능은 아직 준비 중입니다.</p></div>
+<div id="feedback-popup-content" class="feedback-popup-body" style="display:none"><h2>제출해 주셔서 감사합니다.</h2><p>의견을 접수했습니다.</p></div>
 <button type="button" id="feedback-popup-trigger" class="feedback-hidden-trigger" aria-hidden="true" tabindex="-1"></button>
 
 </main>
-      <footer class="site-footer"><span>구독노트 · 수업 프로젝트</span><span>Template based on <a href="https://www.tooplate.com/view/2108-dashboard" target="_blank" rel="noopener noreferrer">Tooplate 2108 Dashboard</a></span></footer>
+      <footer class="site-footer"><span>구독노트 · <a href="login.html">이용 안내</a></span><span>Template based on <a href="https://www.tooplate.com/view/2108-dashboard" target="_blank" rel="noopener noreferrer">Tooplate 2108 Dashboard</a></span></footer>
     </div>
   </div>
   <div id="toast" class="toast-v2" role="status" aria-live="polite"></div>
