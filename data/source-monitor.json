@@ -1,418 +1,418 @@
 {
-  "checkedAt": "2026-12-05",
+  "checkedAt": "2026-12-06",
   "schemaVersion": 1,
   "sources": {
     "https://1password.com/pricing/personal": {
       "changedAt": "2026-12-03",
       "failures": 0,
-      "lastCheckedAt": "2026-12-05",
+      "lastCheckedAt": "2026-12-06",
       "referenceHash": "96f77aceaf7f6ae106e37b55dd17b48b699433e979368ac19644e3d22e485622",
       "state": "needs_review"
     },
     "https://blog.duolingo.com/plus-family-plan/": {
       "failures": 0,
-      "lastCheckedAt": "2026-12-05",
+      "lastCheckedAt": "2026-12-06",
       "referenceHash": "f83277b01c8964c42456e892394568c018422b947e92200caab770205a35908b",
       "state": "ok"
     },
     "https://blog.youtube/intl/ko-kr/news-and-events/yt-premium-lite-kr/": {
       "failures": 0,
-      "lastCheckedAt": "2026-12-05",
+      "lastCheckedAt": "2026-12-06",
       "referenceHash": "6d781af7eb3275ca94b76033a66efd2bad2275f5f91a28675fae789ab2e0f124",
       "state": "ok"
     },
     "https://card.kbcard.com/CRD/DVIEW/HCAMCXPRICAC0076?cooperationcode=09800&mainCC=a&solicitorcode=7030084000": {
       "changedAt": "2026-11-30",
       "failures": 0,
-      "lastCheckedAt": "2026-12-05",
+      "lastCheckedAt": "2026-12-06",
       "referenceHash": "69373cffb06f76758155e941e80557e0c5fd051e56832276370190036dea2306",
       "state": "needs_review"
     },
     "https://docs.github.com/en/billing/concepts/product-billing/github-copilot-licenses": {
       "failures": 0,
-      "lastCheckedAt": "2026-12-05",
+      "lastCheckedAt": "2026-12-06",
       "referenceHash": "a740f01004e5e023b649d08222a9210b0ee8e314f2f375d92f7aaa1424680034",
       "state": "ok"
     },
     "https://docs.github.com/en/copilot/get-started/plans": {
       "changedAt": "2026-12-03",
       "failures": 0,
-      "lastCheckedAt": "2026-12-05",
+      "lastCheckedAt": "2026-12-06",
       "referenceHash": "51f2413c9718c7b19d8630593cad4807c9e8c0baa5734e4c5bc6a8f3e20f7101",
       "state": "needs_review"
     },
     "https://edu.google.com/workspace-for-education/editions/overview/": {
       "changedAt": "2026-12-04",
       "failures": 0,
-      "lastCheckedAt": "2026-12-05",
+      "lastCheckedAt": "2026-12-06",
       "referenceHash": "9ee06dcb04bac3317b44de4c3ada2239b84b9c2d25b0f5f9e71a90fdfee7a068",
       "state": "needs_review"
     },
     "https://frontendmasters.com/welcome/github-student-developers/": {
       "error": "Redirected outside the official host allowlist",
-      "failures": 8,
-      "lastCheckedAt": "2026-12-05",
+      "failures": 9,
+      "lastCheckedAt": "2026-12-06",
       "state": "unreachable"
     },
     "https://github.com/education/students": {
       "failures": 0,
-      "lastCheckedAt": "2026-12-05",
+      "lastCheckedAt": "2026-12-06",
       "referenceHash": "f6b27805c19915148fd14891812b0e9bc41b82ca24cd5d36db382803153cec7a",
       "state": "ok"
     },
     "https://help.figma.com/hc/en-us/articles/360041061214-Figma-for-Education": {
       "changedAt": "2026-12-02",
       "failures": 0,
-      "lastCheckedAt": "2026-12-05",
+      "lastCheckedAt": "2026-12-06",
       "referenceHash": "8bdd6ff1e075d707da832136f5568fea8108a4dadbe50e4c072872886415dfc5",
       "state": "needs_review"
     },
     "https://help.naver.com/service/23168/contents/14319": {
       "changedAt": "2026-12-02",
       "failures": 0,
-      "lastCheckedAt": "2026-12-05",
+      "lastCheckedAt": "2026-12-06",
       "referenceHash": "3727e6e218ea2c3078048008a445426b3985614e49ee02878192df161c5be178",
       "state": "needs_review"
     },
     "https://help.naver.com/service/23168/contents/19902?osType=COMMONOS": {
       "changedAt": "2026-12-02",
       "failures": 0,
-      "lastCheckedAt": "2026-12-05",
+      "lastCheckedAt": "2026-12-06",
       "referenceHash": "c2f6c02cab6f8fa6c5e0774ec274a1a2480889c7ad36c25daf43b04103895aad",
       "state": "needs_review"
     },
     "https://help.naver.com/service/23168/contents/19910": {
       "changedAt": "2026-12-02",
       "failures": 0,
-      "lastCheckedAt": "2026-12-05",
+      "lastCheckedAt": "2026-12-06",
       "referenceHash": "16d663f55b1a6283d6bbb106a159b1ec8ed7a65c2c79d1ad53a726dc17a5b43f",
       "state": "needs_review"
     },
     "https://help.naver.com/service/23168/contents/21904?lang=ko&osType=COMMONOS": {
       "changedAt": "2026-12-02",
       "failures": 0,
-      "lastCheckedAt": "2026-12-05",
+      "lastCheckedAt": "2026-12-06",
       "referenceHash": "8fe8255c3032469840173432ef24ce67845fb89a5db3014301a3defbd371aaba",
       "state": "needs_review"
     },
     "https://help.naver.com/service/23168/contents/22358?osType=COMMONOS": {
       "changedAt": "2026-12-02",
       "failures": 0,
-      "lastCheckedAt": "2026-12-05",
+      "lastCheckedAt": "2026-12-06",
       "referenceHash": "88b6c20179f050a876591ecf56f8bc6ca75eb1be80df33917506ca157552c461",
       "state": "needs_review"
     },
     "https://help.naver.com/service/23168/contents/23398?lang=ko&osType=COMMONOS": {
       "changedAt": "2026-12-02",
       "failures": 0,
-      "lastCheckedAt": "2026-12-05",
+      "lastCheckedAt": "2026-12-06",
       "referenceHash": "0d321a177c46178de2a20a4d49c5a12dfdc8e64c593350f24da53928f6f7114a",
       "state": "needs_review"
     },
     "https://help.naver.com/service/23168/contents/23884?lang=ko&osType=COMMONOS": {
       "changedAt": "2026-12-02",
       "failures": 0,
-      "lastCheckedAt": "2026-12-05",
+      "lastCheckedAt": "2026-12-06",
       "referenceHash": "248e5e7f7d7b013cc71871b43706fcbbb6f6151529188da4729c52ad03812e63",
       "state": "needs_review"
     },
     "https://help.naver.com/service/5594/contents/18360?osType=PC": {
       "changedAt": "2026-12-02",
       "failures": 0,
-      "lastCheckedAt": "2026-12-05",
+      "lastCheckedAt": "2026-12-06",
       "referenceHash": "ba746219dc49268b406358cf52fb9cef5cebbeaf0474f9a2cee060fadeea4904",
       "state": "needs_review"
     },
     "https://help.openai.com/ko-kr/articles/11989085": {
       "changedAt": "2026-11-28",
       "failures": 0,
-      "lastCheckedAt": "2026-12-05",
+      "lastCheckedAt": "2026-12-06",
       "referenceHash": "066db168714e3090e7c6167ed001164b92f5cfa97bcd85fb61355f3eb1f28b9a",
       "state": "needs_review"
     },
     "https://m.product.kt.com/static/prodetail/1485/mobile/m_htmlUploadType_20260626093203.html": {
       "failures": 0,
-      "lastCheckedAt": "2026-12-05",
+      "lastCheckedAt": "2026-12-06",
       "referenceHash": "15c7b743679220f5b4c7010d7c9915bfa02446d33492b43c66c4f517a274983a",
       "state": "ok"
     },
     "https://m.tworld.co.kr/product/callplan?prod_id=NA00009801": {
       "failures": 0,
-      "lastCheckedAt": "2026-12-05",
+      "lastCheckedAt": "2026-12-06",
       "referenceHash": "f219ec496e00ffe27dfdd0634c08f0577a007c97d3ab6268e0d7d42cd44dcff0",
       "state": "ok"
     },
     "https://m.tworld.co.kr/product/callplan?prod_id=NA00009808": {
       "failures": 0,
-      "lastCheckedAt": "2026-12-05",
+      "lastCheckedAt": "2026-12-06",
       "referenceHash": "fc3ee733829ac7e296907846b3b1eaa42ed177b7fdc21f7d0eb52465879dd6ed",
       "state": "ok"
     },
     "https://m.tworld.co.kr/product/callplan?prod_id=NA00009810": {
       "failures": 0,
-      "lastCheckedAt": "2026-12-05",
+      "lastCheckedAt": "2026-12-06",
       "referenceHash": "df0a6c37bf10c78d1811b677015f94d4d4c458427b37ff37e1b3f6706d8644ae",
       "state": "ok"
     },
     "https://m.tworld.co.kr/product/callplan?prod_id=NA00009814": {
       "failures": 0,
-      "lastCheckedAt": "2026-12-05",
+      "lastCheckedAt": "2026-12-06",
       "referenceHash": "605dfb1c0af595e5dfd3ae9f6302236693bf867b084b4d525188a4f77ce93c28",
       "state": "ok"
     },
     "https://m.tworld.co.kr/product/callplan?prod_id=NA00009815": {
       "failures": 0,
-      "lastCheckedAt": "2026-12-05",
+      "lastCheckedAt": "2026-12-06",
       "referenceHash": "e7d5cbadaa2d299e24284df94900b0e65360588fba622b0eaafe610a716b3715",
       "state": "ok"
     },
     "https://mkt.tving.com/2025twdouble/index.html": {
       "failures": 0,
-      "lastCheckedAt": "2026-12-05",
+      "lastCheckedAt": "2026-12-06",
       "referenceHash": "0e8f3c449dfcf4b5d856bdaa4722c9a889c48f19bf96369f60b6f6f8a146136c",
       "state": "ok"
     },
     "https://music.bugs.co.kr/pay/public": {
       "error": "<urlopen error [Errno 104] Connection reset by peer>",
-      "failures": 2,
-      "lastCheckedAt": "2026-12-05",
+      "failures": 3,
+      "lastCheckedAt": "2026-12-06",
       "referenceHash": "8a026ae089771da7341f18338cfa4ea55c1b3464f9d47a5a5df7def20d98ee2e",
-      "state": "ok"
+      "state": "unreachable"
     },
     "https://pay.genie.co.kr/product/f_Product_Main": {
       "changedAt": "2026-11-28",
       "failures": 0,
-      "lastCheckedAt": "2026-12-05",
+      "lastCheckedAt": "2026-12-06",
       "referenceHash": "cd90c7221f84bb4a2188a18f979313ffe07655c2f8d1513bfce792418cda1259",
       "state": "needs_review"
     },
     "https://product.kt.com/wDic/productDetail.do?ItemCode=1515": {
       "error": "Insufficient readable text; automated access may be blocked",
-      "failures": 8,
-      "lastCheckedAt": "2026-12-05",
+      "failures": 9,
+      "lastCheckedAt": "2026-12-06",
       "state": "unreachable"
     },
     "https://quizlet.com/upgrade?source=tabs": {
       "error": "HTTP Error 403: Forbidden",
-      "failures": 8,
-      "lastCheckedAt": "2026-12-05",
+      "failures": 9,
+      "lastCheckedAt": "2026-12-06",
       "state": "unreachable"
     },
     "https://ridihelp.ridibooks.com/support/solutions/articles/154000238644": {
       "changedAt": "2026-11-30",
       "failures": 0,
-      "lastCheckedAt": "2026-12-05",
+      "lastCheckedAt": "2026-12-06",
       "referenceHash": "9cc99f4a8de85436574e7fd8fe38c0caa506283e7bd82f7ce2299738059d7be9",
       "state": "needs_review"
     },
     "https://sales.jetbrains.com/hc/en-gb/articles/207241195-Do-you-offer-free-educational-licenses-for-students-and-teachers/": {
       "failures": 0,
-      "lastCheckedAt": "2026-12-05",
+      "lastCheckedAt": "2026-12-06",
       "referenceHash": "86b576896bcd9066691b9f7f14dd2aff2e1fe8821db0dfffb19a40e96438a39a",
       "state": "ok"
     },
     "https://support.apple.com/ko-kr/106008": {
       "failures": 0,
-      "lastCheckedAt": "2026-12-05",
+      "lastCheckedAt": "2026-12-06",
       "referenceHash": "2c1e0335c29c8325a4517e19e20f5d8c5ee7a6e7aae803b3ece54321f2ec6387",
       "state": "ok"
     },
     "https://support.claude.com/en/articles/11049762-choose-a-claude-plan": {
       "error": "HTTP Error 404: Not Found",
-      "failures": 8,
-      "lastCheckedAt": "2026-12-05",
+      "failures": 9,
+      "lastCheckedAt": "2026-12-06",
       "state": "unreachable"
     },
     "https://support.grammarly.com/hc/en-us/articles/115000090011-How-much-does-Grammarly-Pro-cost": {
       "failures": 0,
-      "lastCheckedAt": "2026-12-05",
+      "lastCheckedAt": "2026-12-06",
       "referenceHash": "a783e2a5ad0c7eec75e56574b9e45e1cba395b130c2b957dddc002b1073cb20b",
       "state": "ok"
     },
     "https://support.spotify.com/kr-ko/article/duo-plan/": {
       "changedAt": "2026-11-25",
       "failures": 0,
-      "lastCheckedAt": "2026-12-05",
+      "lastCheckedAt": "2026-12-06",
       "referenceHash": "cf592050cffb55126af8dd6c376a684f7995cf0e389909919f7028e346030b4a",
       "state": "needs_review"
     },
     "https://unity.com/products/unity-student": {
       "failures": 0,
-      "lastCheckedAt": "2026-12-05",
+      "lastCheckedAt": "2026-12-06",
       "referenceHash": "73b15dfbc6728c253b10f28369e422bba559bf6fa25df1a74a3b96a8af591510",
       "state": "ok"
     },
     "https://www.adobe.com/kr/education/students.html": {
       "error": "HTTP Error 403: Forbidden",
-      "failures": 7,
-      "lastCheckedAt": "2026-12-05",
+      "failures": 8,
+      "lastCheckedAt": "2026-12-06",
       "referenceHash": "07364afff1657616b35314b4fdd4831c7d8129da417261f4603043d886ca436b",
       "state": "unreachable"
     },
     "https://www.adobe.com/kr/offer-terms/ste-special-offer.html": {
       "error": "HTTP Error 403: Forbidden",
-      "failures": 7,
-      "lastCheckedAt": "2026-12-05",
+      "failures": 8,
+      "lastCheckedAt": "2026-12-06",
       "referenceHash": "6952af25723306e7eb05d5db2d1a0c2469320097f225fd2c103ee721f92e54d1",
       "state": "unreachable"
     },
     "https://www.apple.com/kr/apple-music/": {
       "failures": 0,
-      "lastCheckedAt": "2026-12-05",
+      "lastCheckedAt": "2026-12-06",
       "referenceHash": "2ab27cd4b0b6239fa5a2eaca9b76c98287af4d09190c2c25d40f3a3c5623e88c",
       "state": "ok"
     },
     "https://www.apple.com/kr/apple-one/": {
       "failures": 0,
-      "lastCheckedAt": "2026-12-05",
+      "lastCheckedAt": "2026-12-06",
       "referenceHash": "46a108d3211bebd2eb78744d63caca56ce124c6c17661fd1ecea43de3735bca2",
       "state": "ok"
     },
     "https://www.autodesk.com/support/account/education/students-educators/overview?opt_id=undefined": {
       "error": "HTTP Error 403: Forbidden",
-      "failures": 7,
-      "lastCheckedAt": "2026-12-05",
+      "failures": 8,
+      "lastCheckedAt": "2026-12-06",
       "referenceHash": "6ab00b0dbcd12ce6d88a45c8aaafb2929ba7df87548afdaaa848e73547b78621",
       "state": "unreachable"
     },
     "https://www.canva.com/ko_kr/education/students/": {
       "error": "HTTP Error 403: Forbidden",
-      "failures": 8,
-      "lastCheckedAt": "2026-12-05",
+      "failures": 9,
+      "lastCheckedAt": "2026-12-06",
       "state": "unreachable"
     },
     "https://www.canva.com/ko_kr/help/about-canva-for-education/": {
       "error": "HTTP Error 403: Forbidden",
-      "failures": 8,
-      "lastCheckedAt": "2026-12-05",
+      "failures": 9,
+      "lastCheckedAt": "2026-12-06",
       "state": "unreachable"
     },
     "https://www.coursera.org/courseraplus/": {
       "changedAt": "2026-11-29",
       "failures": 0,
-      "lastCheckedAt": "2026-12-05",
+      "lastCheckedAt": "2026-12-06",
       "referenceHash": "d23d01737d432198de7b5a89fa017da095b098f9784fe3e67f1da6198fba3702",
       "state": "needs_review"
     },
     "https://www.datacamp.com/ko/github-students": {
       "error": "HTTP Error 403: Forbidden",
-      "failures": 8,
-      "lastCheckedAt": "2026-12-05",
+      "failures": 9,
+      "lastCheckedAt": "2026-12-06",
       "state": "unreachable"
     },
     "https://www.disneyplus.com/ko-kr?cid=DSS-Search-Google-15163668928-": {
       "changedAt": "2026-11-28",
       "failures": 0,
-      "lastCheckedAt": "2026-12-05",
+      "lastCheckedAt": "2026-12-06",
       "referenceHash": "75289830983e91fff70c5d80c29604c0dedba304658881c20d10dabac9715eb9",
       "state": "needs_review"
     },
     "https://www.gitkraken.com/github-student-developer-pack-bundle": {
       "failures": 0,
-      "lastCheckedAt": "2026-12-05",
+      "lastCheckedAt": "2026-12-06",
       "referenceHash": "48a1070692c18e557364d221fbb906e1f94134f7ef159c5c779fa9e459ebf21e",
       "state": "ok"
     },
     "https://www.lguplus.com/pogg/evet?detailSeq=58": {
       "error": "HTTP Error 403: Forbidden",
-      "failures": 8,
-      "lastCheckedAt": "2026-12-05",
+      "failures": 9,
+      "lastCheckedAt": "2026-12-06",
       "state": "unreachable"
     },
     "https://www.lguplus.com/pogg/product/%EB%94%94%EC%A6%88%EB%8B%88%ED%94%8C%EB%9F%AC%EC%8A%A4-%EC%9B%94%EC%A0%95%EC%95%A1-%EA%B5%AC%EB%8F%85": {
       "error": "HTTP Error 403: Forbidden",
-      "failures": 14,
-      "lastCheckedAt": "2026-12-05",
+      "failures": 15,
+      "lastCheckedAt": "2026-12-06",
       "state": "unreachable"
     },
     "https://www.lguplus.com/pogg/product/double-streaming-3rd/": {
       "error": "HTTP Error 403: Forbidden",
-      "failures": 8,
-      "lastCheckedAt": "2026-12-05",
+      "failures": 9,
+      "lastCheckedAt": "2026-12-06",
       "state": "unreachable"
     },
     "https://www.melon.com/commerce/pamphlet/web/sale_listPromo1View.htm": {
       "failures": 0,
-      "lastCheckedAt": "2026-12-05",
+      "lastCheckedAt": "2026-12-06",
       "referenceHash": "be4e075f3e593d840ef6a0f7366d966d7962c11655afe60627addcf7e83249b6",
       "state": "ok"
     },
     "https://www.microsoft.com/ko-kr/education/products/office?lc=1042&ms.officeurl=getoffice365": {
       "changedAt": "2026-11-28",
       "failures": 0,
-      "lastCheckedAt": "2026-12-05",
+      "lastCheckedAt": "2026-12-06",
       "referenceHash": "b1ca759cdaa03c88a5a2720bc16031c1a7745084c3b55fbda18028f6a6e0971b",
       "state": "needs_review"
     },
     "https://www.microsoft.com/ko-kr/microsoft-365/buy/compare-all-microsoft-365-products": {
       "changedAt": "2026-11-28",
       "failures": 0,
-      "lastCheckedAt": "2026-12-05",
+      "lastCheckedAt": "2026-12-06",
       "referenceHash": "44e7530e59ac354af04278c337d51eb46259f672ff1e3dde4bdd769e35debd7f",
       "state": "needs_review"
     },
     "https://www.nintendo.co.kr/support/switch/nintendo_switch_online/03.html": {
       "error": "Redirected outside the official host allowlist",
-      "failures": 8,
-      "lastCheckedAt": "2026-12-05",
+      "failures": 9,
+      "lastCheckedAt": "2026-12-06",
       "state": "unreachable"
     },
     "https://www.notion.com/ko/help/notion-for-education?nxtPslug=notion-for-education": {
       "changedAt": "2026-11-28",
       "failures": 0,
-      "lastCheckedAt": "2026-12-05",
+      "lastCheckedAt": "2026-12-06",
       "referenceHash": "94cf994a2888bf7f353bc636d2e63fb711ca4ecdfffd7b94862597134b5046f5",
       "state": "needs_review"
     },
     "https://www.overleaf.com/user/subscription/plans": {
       "changedAt": "2026-12-02",
       "failures": 0,
-      "lastCheckedAt": "2026-12-05",
+      "lastCheckedAt": "2026-12-06",
       "referenceHash": "99cc1b3f9aafa0acb8353efe0818f8304c946044093d4274b1a7ac382656660c",
       "state": "needs_review"
     },
     "https://www.perplexity.ai/help-center/en/articles/12590157-what-is-education-pro": {
       "error": "HTTP Error 403: Forbidden",
-      "failures": 8,
-      "lastCheckedAt": "2026-12-05",
+      "failures": 9,
+      "lastCheckedAt": "2026-12-06",
       "state": "unreachable"
     },
     "https://www.shinhancard.com/pconts/html/card/apply/credit/1220057_2207.html": {
       "failures": 0,
-      "lastCheckedAt": "2026-12-05",
+      "lastCheckedAt": "2026-12-06",
       "referenceHash": "70f9899bc63d5f3593772820c8453004a1f816783e1f63f8a09305c5443e482d",
       "state": "ok"
     },
     "https://www.spotify.com/kr-ko/premium/": {
       "changedAt": "2026-11-23",
       "failures": 0,
-      "lastCheckedAt": "2026-12-05",
+      "lastCheckedAt": "2026-12-06",
       "referenceHash": "a289215067fc708bcb9c36f018602462f701554fdc75b0561e0dc2cfceed34ec",
       "state": "needs_review"
     },
     "https://www.spotify.com/kr-ko/student/": {
       "failures": 0,
-      "lastCheckedAt": "2026-12-05",
+      "lastCheckedAt": "2026-12-06",
       "referenceHash": "a081e62f95484ac160b625d1ad6bfed0f9b6d0c2a330ee0baec33b7cb7bb93bc",
       "state": "ok"
     },
     "https://www.termius.com/education": {
       "failures": 0,
-      "lastCheckedAt": "2026-12-05",
+      "lastCheckedAt": "2026-12-06",
       "referenceHash": "7586aaf9eee1d45c590a2f2a5923456d68d47c9b52239275902a2cf02275de63",
       "state": "ok"
     },
     "https://www.todoist.com/help/account-and-billing/billing/set-up-a-todoist-pro-subscription-PLxdCDaH9": {
       "changedAt": "2026-11-30",
       "failures": 0,
-      "lastCheckedAt": "2026-12-05",
+      "lastCheckedAt": "2026-12-06",
       "referenceHash": "04a412b477b2f65f6e41e0b3cb00621b27d28b62ecc0c4811086b2bd8aaf605c",
       "state": "needs_review"
     },
     "https://www.wolframalpha.com/input/pro/students/verify.jsp": {
-      "error": "HTTP Error 504: Gateway Time-out",
-      "failures": 8,
-      "lastCheckedAt": "2026-12-05",
+      "error": "HTTP Error 502: Bad Gateway",
+      "failures": 9,
+      "lastCheckedAt": "2026-12-06",
       "state": "unreachable"
     }
   }
