@@ -51,7 +51,7 @@
     },
     "https://frontendmasters.com/welcome/github-student-developers/": {
       "error": "Redirected outside the official host allowlist",
-      "failures": 14,
+      "failures": 15,
       "lastCheckedAt": "2026-12-12",
       "state": "unreachable"
     },
@@ -132,7 +132,8 @@
       "state": "needs_review"
     },
     "https://m.product.kt.com/static/prodetail/1485/mobile/m_htmlUploadType_20260626093203.html": {
-      "failures": 0,
+      "error": "<urlopen error timed out>",
+      "failures": 1,
       "lastCheckedAt": "2026-12-12",
       "referenceHash": "15c7b743679220f5b4c7010d7c9915bfa02446d33492b43c66c4f517a274983a",
       "state": "ok"
@@ -191,14 +192,14 @@
       "state": "needs_review"
     },
     "https://product.kt.com/wDic/productDetail.do?ItemCode=1515": {
-      "error": "Insufficient readable text; automated access may be blocked",
-      "failures": 14,
+      "error": "<urlopen error timed out>",
+      "failures": 15,
       "lastCheckedAt": "2026-12-12",
       "state": "unreachable"
     },
     "https://quizlet.com/upgrade?source=tabs": {
       "error": "HTTP Error 403: Forbidden",
-      "failures": 14,
+      "failures": 15,
       "lastCheckedAt": "2026-12-12",
       "state": "unreachable"
     },
@@ -223,7 +224,7 @@
     },
     "https://support.claude.com/en/articles/11049762-choose-a-claude-plan": {
       "error": "HTTP Error 404: Not Found",
-      "failures": 14,
+      "failures": 15,
       "lastCheckedAt": "2026-12-12",
       "state": "unreachable"
     },
@@ -247,18 +248,16 @@
       "state": "ok"
     },
     "https://www.adobe.com/kr/education/students.html": {
-      "error": "HTTP Error 403: Forbidden",
-      "failures": 13,
+      "failures": 0,
       "lastCheckedAt": "2026-12-12",
       "referenceHash": "07364afff1657616b35314b4fdd4831c7d8129da417261f4603043d886ca436b",
-      "state": "unreachable"
+      "state": "ok"
     },
     "https://www.adobe.com/kr/offer-terms/ste-special-offer.html": {
-      "error": "HTTP Error 403: Forbidden",
-      "failures": 13,
+      "failures": 0,
       "lastCheckedAt": "2026-12-12",
       "referenceHash": "6952af25723306e7eb05d5db2d1a0c2469320097f225fd2c103ee721f92e54d1",
-      "state": "unreachable"
+      "state": "ok"
     },
     "https://www.apple.com/kr/apple-music/": {
       "changedAt": "2026-12-08",
@@ -274,21 +273,20 @@
       "state": "ok"
     },
     "https://www.autodesk.com/support/account/education/students-educators/overview?opt_id=undefined": {
-      "error": "HTTP Error 403: Forbidden",
-      "failures": 13,
+      "failures": 0,
       "lastCheckedAt": "2026-12-12",
       "referenceHash": "6ab00b0dbcd12ce6d88a45c8aaafb2929ba7df87548afdaaa848e73547b78621",
-      "state": "unreachable"
+      "state": "ok"
     },
     "https://www.canva.com/ko_kr/education/students/": {
       "error": "HTTP Error 403: Forbidden",
-      "failures": 14,
+      "failures": 15,
       "lastCheckedAt": "2026-12-12",
       "state": "unreachable"
     },
     "https://www.canva.com/ko_kr/help/about-canva-for-education/": {
       "error": "HTTP Error 403: Forbidden",
-      "failures": 14,
+      "failures": 15,
       "lastCheckedAt": "2026-12-12",
       "state": "unreachable"
     },
@@ -301,7 +299,7 @@
     },
     "https://www.datacamp.com/ko/github-students": {
       "error": "HTTP Error 403: Forbidden",
-      "failures": 14,
+      "failures": 15,
       "lastCheckedAt": "2026-12-12",
       "state": "unreachable"
     },
@@ -320,19 +318,19 @@
     },
     "https://www.lguplus.com/pogg/evet?detailSeq=58": {
       "error": "HTTP Error 403: Forbidden",
-      "failures": 14,
+      "failures": 15,
       "lastCheckedAt": "2026-12-12",
       "state": "unreachable"
     },
     "https://www.lguplus.com/pogg/product/%EB%94%94%EC%A6%88%EB%8B%88%ED%94%8C%EB%9F%AC%EC%8A%A4-%EC%9B%94%EC%A0%95%EC%95%A1-%EA%B5%AC%EB%8F%85": {
       "error": "HTTP Error 403: Forbidden",
-      "failures": 20,
+      "failures": 21,
       "lastCheckedAt": "2026-12-12",
       "state": "unreachable"
     },
     "https://www.lguplus.com/pogg/product/double-streaming-3rd/": {
       "error": "HTTP Error 403: Forbidden",
-      "failures": 14,
+      "failures": 15,
       "lastCheckedAt": "2026-12-12",
       "state": "unreachable"
     },
@@ -358,7 +356,7 @@
     },
     "https://www.nintendo.co.kr/support/switch/nintendo_switch_online/03.html": {
       "error": "Redirected outside the official host allowlist",
-      "failures": 14,
+      "failures": 15,
       "lastCheckedAt": "2026-12-12",
       "state": "unreachable"
     },
@@ -378,7 +376,7 @@
     },
     "https://www.perplexity.ai/help-center/en/articles/12590157-what-is-education-pro": {
       "error": "HTTP Error 403: Forbidden",
-      "failures": 14,
+      "failures": 15,
       "lastCheckedAt": "2026-12-12",
       "state": "unreachable"
     },
@@ -416,7 +414,7 @@
     },
     "https://www.wolframalpha.com/input/pro/students/verify.jsp": {
       "error": "HTTP Error 502: Bad Gateway",
-      "failures": 14,
+      "failures": 15,
       "lastCheckedAt": "2026-12-12",
       "state": "unreachable"
     }
