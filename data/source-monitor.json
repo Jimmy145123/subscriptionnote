@@ -51,7 +51,7 @@
     },
     "https://frontendmasters.com/welcome/github-student-developers/": {
       "error": "Redirected outside the official host allowlist",
-      "failures": 18,
+      "failures": 19,
       "lastCheckedAt": "2026-12-16",
       "state": "unreachable"
     },
@@ -178,7 +178,8 @@
       "state": "ok"
     },
     "https://music.bugs.co.kr/pay/public": {
-      "failures": 0,
+      "error": "<urlopen error [Errno 104] Connection reset by peer>",
+      "failures": 1,
       "lastCheckedAt": "2026-12-16",
       "referenceHash": "8a026ae089771da7341f18338cfa4ea55c1b3464f9d47a5a5df7def20d98ee2e",
       "state": "ok"
@@ -192,13 +193,13 @@
     },
     "https://product.kt.com/wDic/productDetail.do?ItemCode=1515": {
       "error": "Insufficient readable text; automated access may be blocked",
-      "failures": 18,
+      "failures": 19,
       "lastCheckedAt": "2026-12-16",
       "state": "unreachable"
     },
     "https://quizlet.com/upgrade?source=tabs": {
       "error": "HTTP Error 403: Forbidden",
-      "failures": 18,
+      "failures": 19,
       "lastCheckedAt": "2026-12-16",
       "state": "unreachable"
     },
@@ -223,7 +224,7 @@
     },
     "https://support.claude.com/en/articles/11049762-choose-a-claude-plan": {
       "error": "HTTP Error 404: Not Found",
-      "failures": 18,
+      "failures": 19,
       "lastCheckedAt": "2026-12-16",
       "state": "unreachable"
     },
@@ -279,13 +280,13 @@
     },
     "https://www.canva.com/ko_kr/education/students/": {
       "error": "HTTP Error 403: Forbidden",
-      "failures": 18,
+      "failures": 19,
       "lastCheckedAt": "2026-12-16",
       "state": "unreachable"
     },
     "https://www.canva.com/ko_kr/help/about-canva-for-education/": {
       "error": "HTTP Error 403: Forbidden",
-      "failures": 18,
+      "failures": 19,
       "lastCheckedAt": "2026-12-16",
       "state": "unreachable"
     },
@@ -298,7 +299,7 @@
     },
     "https://www.datacamp.com/ko/github-students": {
       "error": "HTTP Error 403: Forbidden",
-      "failures": 18,
+      "failures": 19,
       "lastCheckedAt": "2026-12-16",
       "state": "unreachable"
     },
@@ -317,19 +318,19 @@
     },
     "https://www.lguplus.com/pogg/evet?detailSeq=58": {
       "error": "HTTP Error 403: Forbidden",
-      "failures": 18,
+      "failures": 19,
       "lastCheckedAt": "2026-12-16",
       "state": "unreachable"
     },
     "https://www.lguplus.com/pogg/product/%EB%94%94%EC%A6%88%EB%8B%88%ED%94%8C%EB%9F%AC%EC%8A%A4-%EC%9B%94%EC%A0%95%EC%95%A1-%EA%B5%AC%EB%8F%85": {
       "error": "HTTP Error 403: Forbidden",
-      "failures": 24,
+      "failures": 25,
       "lastCheckedAt": "2026-12-16",
       "state": "unreachable"
     },
     "https://www.lguplus.com/pogg/product/double-streaming-3rd/": {
       "error": "HTTP Error 403: Forbidden",
-      "failures": 18,
+      "failures": 19,
       "lastCheckedAt": "2026-12-16",
       "state": "unreachable"
     },
@@ -355,7 +356,7 @@
     },
     "https://www.nintendo.co.kr/support/switch/nintendo_switch_online/03.html": {
       "error": "Redirected outside the official host allowlist",
-      "failures": 18,
+      "failures": 19,
       "lastCheckedAt": "2026-12-16",
       "state": "unreachable"
     },
@@ -375,15 +376,16 @@
     },
     "https://www.perplexity.ai/help-center/en/articles/12590157-what-is-education-pro": {
       "error": "HTTP Error 403: Forbidden",
-      "failures": 18,
+      "failures": 19,
       "lastCheckedAt": "2026-12-16",
       "state": "unreachable"
     },
     "https://www.shinhancard.com/pconts/html/card/apply/credit/1220057_2207.html": {
+      "changedAt": "2026-12-16",
       "failures": 0,
       "lastCheckedAt": "2026-12-16",
       "referenceHash": "70f9899bc63d5f3593772820c8453004a1f816783e1f63f8a09305c5443e482d",
-      "state": "ok"
+      "state": "needs_review"
     },
     "https://www.spotify.com/kr-ko/premium/": {
       "changedAt": "2026-11-23",
@@ -413,7 +415,7 @@
     },
     "https://www.wolframalpha.com/input/pro/students/verify.jsp": {
       "error": "HTTP Error 502: Bad Gateway",
-      "failures": 18,
+      "failures": 19,
       "lastCheckedAt": "2026-12-16",
       "state": "unreachable"
     }
